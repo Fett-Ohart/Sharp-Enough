@@ -41,8 +41,23 @@ var hitch_run := 3
 ## part that is slow. Lowering resolution does nothing for a CPU-bound game.
 var require_gpu_bound := true
 
-## Current render scale.
+## How far the scale moves in one go while gliding. Changes are spread over
+## many tiny steps so players don't see a sudden jump in sharpness.
+var glide_step := 0.02
+## Seconds between glide steps on the way down (load is too high).
+var glide_down_interval := 0.06
+## Seconds between glide steps on the way up (there is room again).
+var glide_up_interval := 0.2
+## Seconds between glide steps when the game gave a heads-up (brace).
+## A heads-up is the moment to move quickly, before the heavy work lands.
+var glide_brace_interval := 0.02
+## When the GPU is this far over budget, glide down twice as fast.
+var urgent_ratio := 1.3
+
+## The render scale the viewport is using right now.
 var scale := 1.0
+## Where the scale is gliding to.
+var target_scale := 1.0
 ## "gpu", "cpu", "none" or "unknown": what is holding the frame rate back.
 var bottleneck := "unknown"
 ## Why the last change happened.
@@ -61,11 +76,13 @@ var _recover_to := 0.0
 ## After a brace ends the game has told us the heavy work is over, so climbing
 ## back to where we were before it goes this many times faster.
 var release_speedup := 4.0
+var _next_glide := 0.0
+var _urgent := false
 
 
 ## Records one frame. Pass 0 for gpu_ms or cpu_ms when they are unknown.
 func add_sample(frame_ms: float, gpu_ms: float, cpu_ms: float, now: float) -> void:
-	if now < _settle_until:
+	if now < _settle_until or is_gliding():
 		return
 	if frame_ms > budget_ms * hitch_ratio:
 		_hitches += 1
@@ -82,13 +99,44 @@ func add_sample(frame_ms: float, gpu_ms: float, cpu_ms: float, now: float) -> vo
 func evaluate(now: float) -> float:
 	_expire_braces(now)
 	var ceiling := _ceiling()
+	# A brace (a heads-up from the game) lowers the target right away.
+	if target_scale > ceiling + 0.001:
+		_change(ceiling, now, "brace")
+	elif not is_gliding():
+		_decide(now, ceiling)
+	_glide(now)
+	return scale
 
-	# A brace (a heads-up from the game) lowers the ceiling right away.
-	if scale > ceiling + 0.001:
-		return _change(ceiling, now, "brace")
+
+## True while the scale is still on its way to the target.
+func is_gliding() -> bool:
+	return absf(scale - target_scale) > 0.0005
+
+
+func _glide(now: float) -> void:
+	if not is_gliding() or now < _next_glide:
+		return
+	var down := target_scale < scale
+	var interval := glide_down_interval if down else glide_up_interval
+	if down and last_reason == "brace":
+		interval = glide_brace_interval
+	elif down and _urgent:
+		interval *= 0.5
+	if scale < _recover_to - 0.001 and not down:
+		interval /= release_speedup
+	scale = move_toward(scale, target_scale, glide_step)
+	if is_gliding():
+		_next_glide = now + interval
+	else:
+		scale = target_scale
+		reset_samples(now)
+
+
+func _decide(now: float, ceiling: float) -> void:
+	var level := target_scale
 
 	if _frame.size() < mini(window, 10):
-		return scale
+		return
 
 	var frame_p := _pct(_frame)
 	var gpu_p := _pct(_gpu)
@@ -104,29 +152,31 @@ func evaluate(now: float) -> float:
 	if over:
 		_calm_since = -1.0
 		if require_gpu_bound and has_gpu and bottleneck == "cpu":
-			return scale
-		if scale <= min_scale + 0.001:
-			return scale
-		# GPU cost grows with pixel count, which is scale squared.
-		var wanted := scale * sqrt((budget_ms * raise_ratio) / maxf(load_ms, 0.001))
-		var lowest := scale - max_step_down
-		var target := clampf(_snap_down(wanted), lowest, scale - step)
-		return _change(maxf(target, min_scale), now, "load")
+			return
+		if level <= min_scale + 0.001:
+			return
+		# GPU cost grows with pixel count, which is level squared.
+		var wanted := level * sqrt((budget_ms * raise_ratio) / maxf(load_ms, 0.001))
+		var lowest := level - max_step_down
+		var target := clampf(_snap_down(wanted), lowest, level - step)
+		_urgent = load_ms > budget_ms * urgent_ratio
+		_change(maxf(target, min_scale), now, "load")
+		return
 
-	if scale >= ceiling - 0.001:
+	if level >= ceiling - 0.001:
 		_calm_since = -1.0
-		return scale
+		return
 
-	var up := minf(_snap_down(scale + step + 0.0001), ceiling)
-	var predicted := load_ms * (up * up) / (scale * scale)
+	var up := minf(_snap_down(level + step + 0.0001), ceiling)
+	var predicted := load_ms * (up * up) / (level * level)
 	if predicted < budget_ms * raise_ratio:
 		if _calm_since < 0.0:
 			_calm_since = now
 		elif now - _calm_since >= _raise_wait():
-			return _change(up, now, "headroom")
+			_change(up, now, "headroom")
 	else:
 		_calm_since = -1.0
-	return scale
+	return
 
 
 ## Gives a heads-up that heavy work is about to start, so the resolution can
@@ -144,8 +194,8 @@ func brace(reason: String, cap: float, seconds: float, now: float) -> int:
 		"reason": reason,
 		"cap": clampf(cap, min_scale, max_scale),
 		"until": now + seconds if seconds >= 0.0 else INF,
-		"lowest": scale,
-		"before": scale,
+		"lowest": target_scale,
+		"before": target_scale,
 		"dropped": false,
 	}
 	return token
@@ -188,6 +238,13 @@ func set_learned(data: Dictionary) -> void:
 		_learned[str(k)] = clampf(float(data[k]), min_scale, max_scale)
 
 
+## Jumps straight to a scale, with no glide (for settings menus and tests).
+func snap_to(value: float, now: float) -> void:
+	scale = clampf(value, min_scale, max_scale)
+	target_scale = scale
+	reset_samples(now)
+
+
 ## Forgets recent timings, for example after a scene change or a pause.
 func reset_samples(now: float) -> void:
 	_frame.clear()
@@ -201,6 +258,7 @@ func reset_samples(now: float) -> void:
 func stats() -> Dictionary:
 	return {
 		"scale": scale,
+		"target_scale": target_scale,
 		"budget_ms": budget_ms,
 		"frame_ms": _pct(_frame),
 		"gpu_ms": _pct(_gpu),
@@ -211,22 +269,24 @@ func stats() -> Dictionary:
 	}
 
 
-func _change(to: float, now: float, reason: String) -> float:
+func _change(to: float, now: float, reason: String) -> void:
 	to = clampf(to, min_scale, max_scale)
-	if absf(to - scale) < 0.001:
-		return scale
-	scale = to
+	if absf(to - target_scale) < 0.001:
+		return
+	if reason != "load":
+		_urgent = false
+	target_scale = to
 	last_reason = reason
+	_calm_since = -1.0
 	for b in _braces.values():
-		b.lowest = minf(b.lowest, scale)
+		b.lowest = minf(b.lowest, target_scale)
 		if reason == "load":
 			b.dropped = true
-	reset_samples(now)
-	return scale
+	_next_glide = minf(_next_glide, now)
 
 
 func _raise_wait() -> float:
-	if scale < _recover_to - 0.001 and not is_braced():
+	if target_scale < _recover_to - 0.001 and not is_braced():
 		return raise_delay / release_speedup
 	_recover_to = 0.0
 	return raise_delay

@@ -23,7 +23,7 @@ func _run(use_brace: bool) -> Array:
 	while t < 20.0:
 		# Scene costs 12 ms at full size; the AI adds 9 ms from 3 s to 8 s.
 		var ai := t >= 3.0 and t < 8.0
-		if use_brace and t >= 2.8 and token < 0 and t < 3.0:
+		if use_brace and t >= 2.5 and token < 0 and t < 3.0:
 			token = g.brace("ai_dm", 0.8, -1.0, t)
 		if use_brace and t >= 8.0 and token >= 0:
 			g.release(token)

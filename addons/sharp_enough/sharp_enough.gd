@@ -14,8 +14,8 @@
 ## [/codeblock]
 extends Node
 
-## Emitted whenever the render scale changes. [param reason] is "load",
-## "headroom", "brace" or "manual".
+## Emitted whenever the render scale changes, including each small glide
+## step. [param reason] is "load", "headroom", "brace" or "manual".
 signal scale_changed(new_scale: float, old_scale: float, reason: String)
 ## Emitted when the thing holding the frame rate back changes:
 ## "gpu", "cpu", "none" or "unknown".
@@ -54,9 +54,8 @@ func _ready() -> void:
 	_load_settings()
 	_apply_upscaler()
 	_enable_timing(target)
-	governor.scale = clampf(target.scaling_3d_scale, governor.min_scale, governor.max_scale)
+	governor.snap_to(target.scaling_3d_scale, _now())
 	target.scaling_3d_scale = governor.scale
-	governor.reset_samples(_now())
 	if _remember:
 		_load_learned()
 	get_tree().scene_changed.connect(func(): governor.reset_samples(_now()))
@@ -140,8 +139,7 @@ func get_scale() -> float:
 ## [member enabled] is false.
 func set_scale(value: float) -> void:
 	var old := governor.scale
-	governor.scale = clampf(value, governor.min_scale, governor.max_scale)
-	governor.reset_samples(_now())
+	governor.snap_to(value, _now())
 	_set_scale(governor.scale, old, "manual")
 
 
@@ -203,6 +201,9 @@ func _load_settings() -> void:
 	governor.max_scale = maxf(Settings.get_value("limits/max_scale"), governor.min_scale)
 	governor.step = Settings.get_value("limits/step")
 	governor.max_step_down = Settings.get_value("limits/max_step_down")
+	governor.glide_step = Settings.get_value("limits/glide_step")
+	governor.glide_down_interval = Settings.get_value("tuning/glide_down_interval")
+	governor.glide_up_interval = Settings.get_value("tuning/glide_up_interval")
 	governor.drop_ratio = Settings.get_value("tuning/drop_ratio")
 	governor.raise_ratio = Settings.get_value("tuning/raise_ratio")
 	governor.raise_delay = Settings.get_value("tuning/raise_delay")

@@ -31,14 +31,17 @@ Sharp Enough does that well, and adds what the others don't:
 - **Knows when resolution won't help.** If the CPU is the slow part, lowering
   resolution only makes the game blurrier. Sharp Enough sees that and leaves
   your image alone.
+- **Glides, never jumps.** Sharpness changes in tiny 2% steps spread over a
+  fraction of a second, so players don't see a sudden switch. Going down is
+  quick, coming back up is gentle.
 - **No see-sawing.** It reacts to the slowest frames rather than the average,
-  steps in small fixed sizes, waits for timings to settle after each change, and
-  climbs back up slowly. One-off hitches (shader compiles, loading) are ignored.
+  waits for timings to settle after each change, and ignores one-off hitches
+  (shader compiles, loading).
 - **Zero setup.** Enable the plugin and it works. Every knob lives in
   Project Settings if you want it.
 
 <p align="center">
-  <img src="docs/images/brace-chart.png" alt="Chart: with a heads-up the frame rate stays at 60 and the scale drops less; without one there are four stuttered frames" width="100%">
+  <img src="docs/images/brace-chart.png" alt="Chart: with a heads-up the frame rate stays at 60 and the scale drops less; without one there are stuttered frames while it catches up" width="100%">
 </p>
 
 ## What it looks like
@@ -63,6 +66,7 @@ window right away.
 
 ```gdscript
 # Before something heavy starts (an AI model, a voice line, a huge effect):
+# Tip: brace as early as you can, e.g. when the player opens the chat box.
 var token := SharpEnough.brace("ai_dm")
 await run_the_dungeon_master()
 SharpEnough.release(token)   # tells Sharp Enough the work is over
@@ -109,7 +113,10 @@ Everything lives under **Project Settings > Sharp Enough** (turn on
 | `general/remember_braces` | on | Save learned heads-up levels between sessions. |
 | `limits/min_scale` | 0.75 | Never go below this. |
 | `limits/max_scale` | 1.0 | Never go above this. Above 1.0 supersamples. |
-| `limits/step` | 0.05 | Size of each change. |
+| `limits/step` | 0.05 | Size of each decision (the scale levels it settles on). |
+| `limits/glide_step` | 0.02 | Biggest change in a single frame while gliding. |
+| `tuning/glide_down_interval` | 0.06 s | Time between glide steps going down. |
+| `tuning/glide_up_interval` | 0.2 s | Time between glide steps going up. |
 | `tuning/drop_ratio` | 0.95 | Drop when the slow frames pass this share of the budget. |
 | `tuning/raise_ratio` | 0.80 | Raise only if the next step stays under this share. |
 | `tuning/raise_delay` | 2.0 s | Calm time needed before each step up. |
@@ -128,9 +135,11 @@ Everything lives under **Project Settings > Sharp Enough** (turn on
   sparks and spells. Try both.
 - **Renderers.** Forward+ gets FSR 1 and 2, Mobile gets FSR 1, Compatibility
   falls back to bilinear (Godot's limits, not ours).
-- **Each change costs a little.** Godot rebuilds its render buffers when the
-  scale changes, which is why Sharp Enough moves in a few fixed steps instead of
-  every frame.
+- **Smooth vs instant.** Each change makes Godot rebuild its render buffers, so
+  Sharp Enough glides in small steps a few frames apart rather than every frame.
+  Gliding means a sudden spike gets a few slow frames while it catches up,
+  which is exactly what a heads-up avoids. Prefer instant jumps? Set
+  `limits/glide_step` to 0.25.
 - **Nothing runs when your game isn't running.** No threads, no background
   work, one small config file in `user://` for the learned levels.
 
