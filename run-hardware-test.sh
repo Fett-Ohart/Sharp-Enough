@@ -37,7 +37,9 @@ resolve_godot() {
 
 # 1. Find official Godot 4.8 and the AI: reuse the AI test's copies.
 STOCK="$(resolve_godot "${GODOT:-}")"; AI=""
-for d in "$HOME"/Downloads/ai-dm-test-main* "$HOME"/ai-dm-test-main* "$HERE"/../ai-dm-test-main*; do
+# A clean, frozen copy of the AI test (sharp-enough-ai-baseline) wins, so
+# before/after runs use exactly the same AI. AI_FOLDER=... overrides both.
+for d in ${AI_FOLDER:+"$AI_FOLDER"} "$HOME"/Downloads/sharp-enough-ai-baseline "$HOME"/Downloads/ai-dm-test-main* "$HOME"/ai-dm-test-main* "$HERE"/../ai-dm-test-main*; do
   if [ -x "$d/tools_bin/$GODOT_NAME" ]; then
     [ -z "$STOCK" ] && STOCK="$d/tools_bin/$GODOT_NAME"
     [ -f "$d/models/dm-model.gguf" ] && [ -f "$d/addons/nobodywho/nobodywho.gdextension" ] && AI="$(cd "$d" && pwd)"
@@ -88,9 +90,41 @@ run_one() {
   [ -n "$AI" ] && args+=(--ai-folder="$AI")
   bash tools/hardware_test/safe_run.sh "$godot" --path "$HERE" --fullscreen -- "${args[@]}" 2>&1 \
     | grep --line-buffered -vE '^(ALSA|WARNING: All audio|   at:|ERROR: Condition "status < 0"|scale [0-9]|Godot Engine|Vulkan|NARRATION|TURN|MODEL|AI turn|$)'
+  conditions >> "$out/summary.txt" 2>/dev/null || true
   [ -f STOP ] && return 1
   return 0
 }
+
+# Test conditions, so runs on different days can be compared fairly.
+conditions() {
+  echo "Test conditions"
+  local m="${AI_MODEL:-$AI/models/dm-model.gguf}" size=""
+  [ -f "$m" ] && size=$(stat -c %s "$m")
+  if [ "$size" = "2497281120" ]; then echo "  AI model: original Qwen3-4B Q4_K_M (size matches)"
+  elif [ -n "$size" ]; then echo "  AI model: $(basename "$m"), $size bytes (NOT the original model)"
+  else echo "  AI model: none"; fi
+  echo "  AI folder: $(basename "${AI:-none}")"
+  for h in /sys/class/drm/card*/device/hwmon/hwmon*; do
+    [ -f "$h/power1_cap" ] || continue
+    local cap=$(( $(cat "$h/power1_cap") / 1000000 )) def=""
+    [ -f "$h/power1_cap_default" ] && def=$(( $(cat "$h/power1_cap_default") / 1000000 ))
+    echo "  GPU power limit: ${cap} W (default ${def:-unknown} W)"
+    if [ -n "$def" ] && [ "$cap" -lt "$def" ]; then
+      echo "  NOTE: the power limit is lowered, so results are not comparable with full-power runs"
+    fi
+  done
+}
+
+echo; conditions; echo
+if [ -n "$AI" ]; then
+  for h in /sys/class/drm/card*/device/hwmon/hwmon*; do
+    if [ -f "$h/power1_cap_default" ] && [ "$(cat "$h/power1_cap")" -lt "$(cat "$h/power1_cap_default")" ]; then
+      echo "The graphics card's power limit is lower than normal (another test may have lowered it)."
+      echo "Earlier Sharp Enough runs used the normal limit. Press Enter to carry on anyway, or Ctrl+C to stop."
+      read -r _
+    fi
+  done
+fi
 
 RAN=()
 case "$MODE" in
