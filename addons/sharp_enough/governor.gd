@@ -167,6 +167,13 @@ func _decide(now: float, ceiling: float) -> void:
 		_calm_since = -1.0
 		return
 
+	# While braced, heavy work comes in bursts (an AI writes a reply, pauses,
+	# writes again). Climbing back up in the pauses would only make the next
+	# burst stutter, so hold the level until the brace is released.
+	if is_braced():
+		_calm_since = -1.0
+		return
+
 	var up := minf(_snap_down(level + step + 0.0001), ceiling)
 	var predicted := load_ms * (up * up) / (level * level)
 	if predicted < budget_ms * raise_ratio:

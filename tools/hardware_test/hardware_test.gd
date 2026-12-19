@@ -26,15 +26,15 @@ var _last_usec := 0
 var _results: Array[Dictionary] = []
 var _rows: Array = []
 var _ai_pid := -1
-var _ai_on := false
+var _ctl := ""
 var _paused := false
 var _stop := false
 var _base_work := 0
 var _root_dir := ""
 var _budget := 16.67
-var _shot_taken := false
-var _ai_launches := 0
+var _spike_work := 0
 var _work_before_pause := 0
+var _think_before_pause := false
 
 
 func _ready() -> void:
@@ -66,10 +66,7 @@ func _process(_delta: float) -> void:
 	var sc := SharpEnough.get_scale()
 	if _phase != "":
 		_rows.append([frame_ms, gpu, sc])
-		_csv.store_line("%.3f,%s,%.2f,%.2f,%.3f" % [_clock, _phase, frame_ms, gpu, sc])
-	# Keep the real AI running for as long as an AI phase lasts.
-	if _ai_on and (_ai_pid < 0 or not OS.is_process_running(_ai_pid)):
-		_start_ai()
+		_csv.store_line("%.3f,\"%s\",%.2f,%.2f,%.3f" % [_clock, _phase, frame_ms, gpu, sc])
 
 
 func _run() -> void:
@@ -88,11 +85,13 @@ func _run() -> void:
 		return
 
 	await _phase_run("1 steady load, Sharp Enough on", true, _base_work, 15.0)
-	await _phase_run("2 sudden spike, Sharp Enough OFF", false, int(_base_work * 1.6) + 10, 12.0)
+	await _phase_run("2 sudden spike, Sharp Enough OFF", false, _spike_work, 12.0)
 	await _rest(4.0)
-	await _phase_run("3 sudden spike, Sharp Enough on", true, int(_base_work * 1.6) + 10, 12.0)
+	await _phase_run("3 sudden spike, Sharp Enough on", true, _spike_work, 12.0)
 	await _phase_run("3b recovery after spike", true, _base_work, 12.0)
 	if have_ai:
+		have_ai = await _load_ai()
+	if have_ai and not _stop:
 		await _rest(4.0)
 		await _phase_run("4 real AI, Sharp Enough OFF", false, _base_work, 30.0, "ai")
 		await _rest(6.0)
@@ -107,7 +106,7 @@ func _run() -> void:
 ## Finds a load that keeps the GPU around 70% busy at full sharpness, so every
 ## PC and screen gets a fair test without running flat out.
 func _calibrate() -> void:
-	_say("Calibrating the load for this PC (about 20 seconds)...")
+	_say("Calibrating the load for this PC (about 30 seconds)...")
 	SharpEnough.enabled = false
 	SharpEnough.set_scale(1.0)
 	var work := 0
@@ -118,8 +117,16 @@ func _calibrate() -> void:
 			break
 		work += 10 if gpu < _budget * 0.5 else 4
 	_base_work = maxi(work - 4, 0)
+	# Then a "spike" load: about 30% more than the frame budget at full size.
+	while work <= 400 and not _stop:
+		_demo._set_work(work)
+		var gpu := await _measure_gpu(0.5)
+		if gpu >= _budget * 1.3:
+			break
+		work += 10
+	_spike_work = work
 	_demo._set_work(_base_work)
-	_say("Calibrated: load %d" % _base_work)
+	_say("Calibrated: normal load %d, spike load %d" % [_base_work, _spike_work])
 
 
 func _measure_gpu(seconds: float) -> float:
@@ -147,23 +154,23 @@ func _phase_run(name: String, sharp_on: bool, work: int, seconds: float, ai := "
 		token = SharpEnough.brace("ai_dm")
 		await _wait(0.5)
 	if ai != "":
-		_ai_on = true
+		_set_thinking(true)
 	_rows.clear()
 	_phase = name
 	_phase_t = 0.0
-	_shot_taken = false
 	while _phase_t < seconds and not _stop:
 		await get_tree().process_frame
-		if not _shot_taken and _phase_t > seconds * 0.5:
-			_shot_taken = true
-			get_viewport().get_texture().get_image().save_png(
-				out_dir.path_join(name.get_slice(" ", 0) + ".png"))
-	_ai_on = false
-	_stop_ai()
-	if token >= 0:
-		SharpEnough.release(token)
 	_results.append(_summarise(name, sharp_on))
 	_phase = ""
+	# Screenshot after measuring: saving a 4K image takes about a second, and
+	# that pause must not count against the add-on.
+	if not _stop:
+		var img := get_viewport().get_texture().get_image()
+		img.save_jpg(out_dir.path_join(name.get_slice(" ", 0) + ".jpg"), 0.9)
+		_last_usec = 0
+	_set_thinking(false)
+	if token >= 0:
+		SharpEnough.release(token)
 
 
 func _rest(seconds: float) -> void:
@@ -218,7 +225,6 @@ func _summarise(name: String, sharp_on: bool) -> Dictionary:
 
 
 func _finish() -> void:
-	_ai_on = false
 	_stop_ai()
 	var f := FileAccess.open(out_dir.path_join("summary.txt"), FileAccess.WRITE)
 	f.store_string("\n".join(_log_lines) + "\n")
@@ -236,16 +242,50 @@ func _ai_ready() -> bool:
 			and FileAccess.file_exists(ai_folder.path_join("tools/speed.gd"))
 
 
-func _start_ai() -> void:
+## Starts the AI once and waits for its model to load (like a game's loading
+## screen). Returns false if it does not come up in time.
+func _load_ai() -> bool:
+	_say("Loading the AI model (once, like a loading screen; can take a minute)...")
+	_ctl = out_dir.path_join("ai_control")
+	DirAccess.make_dir_recursive_absolute(_ctl)
+	for f in ["ai_ready", "ai_think", "ai_quit"]:
+		DirAccess.remove_absolute(_ctl.path_join(f))
+	_ai_pid = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ai_folder,
+			"-s", ProjectSettings.globalize_path("res://tools/hardware_test/ai_loop.gd"),
+			"--", "--control=" + _ctl])
+	_demo._set_work(0)
+	var end := _clock + 240.0
+	while _clock < end and not _stop:
+		await get_tree().process_frame
+		if FileAccess.file_exists(_ctl.path_join("ai_ready")):
+			_say("AI model loaded")
+			return true
+		if _ai_pid > 0 and not OS.is_process_running(_ai_pid):
+			break
+	_say("The AI didn't start, so the AI phases are skipped")
 	_stop_ai()
-	_ai_launches += 1
-	_ai_pid = OS.create_process(OS.get_executable_path(),
-			["--headless", "--path", ai_folder, "-s", "tools/speed.gd"])
+	return false
+
+
+func _set_thinking(on: bool) -> void:
+	if _ctl == "":
+		return
+	var f := _ctl.path_join("ai_think")
+	if on:
+		FileAccess.open(f, FileAccess.WRITE).store_string("go")
+	else:
+		DirAccess.remove_absolute(f)
 
 
 func _stop_ai() -> void:
+	_set_thinking(false)
 	if _ai_pid > 0 and OS.is_process_running(_ai_pid):
-		OS.kill(_ai_pid)
+		FileAccess.open(_ctl.path_join("ai_quit"), FileAccess.WRITE).store_string("quit")
+		var t := Time.get_ticks_msec()
+		while OS.is_process_running(_ai_pid) and Time.get_ticks_msec() - t < 3000:
+			OS.delay_msec(50)
+		if OS.is_process_running(_ai_pid):
+			OS.kill(_ai_pid)
 	_ai_pid = -1
 
 
@@ -254,27 +294,28 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not _stop:
 		_say("Stopped early with Esc, saving results so far")
 		_stop = true
-		_ai_on = false
-		_stop_ai()
+		_set_thinking(false)
 
 
 func _check_safety_files() -> void:
 	if FileAccess.file_exists(_root_dir.path_join("STOP")) and not _stop:
 		_say("SAFETY: stop requested, saving results so far")
 		_stop = true
-		_ai_on = false
-		_stop_ai()
+		_set_thinking(false)
 	var want_pause := FileAccess.file_exists(_root_dir.path_join("PAUSE"))
 	if want_pause and not _paused:
 		_say("SAFETY: pausing so the GPU can cool")
 		_paused = true
-		_stop_ai()
+		_think_before_pause = FileAccess.file_exists(_ctl.path_join("ai_think")) if _ctl != "" else false
+		_set_thinking(false)
 		_work_before_pause = _demo._work
 		_demo._set_work(0)
 	elif not want_pause and _paused:
 		_say("SAFETY: carrying on")
 		_paused = false
 		_demo._set_work(_work_before_pause)
+		if _think_before_pause:
+			_set_thinking(true)
 
 
 var _log_lines: PackedStringArray = []

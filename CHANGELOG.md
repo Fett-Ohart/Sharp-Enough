@@ -17,5 +17,7 @@ First version.
 - Ignores one-off hitches, but still reacts on very slow machines.
 - On-screen readout with a frame-time graph (F9).
 - All options in Project Settings.
+- Holds its level while a heads-up is active, so bursty work (an AI writing
+  in spurts) doesn't catch it out between bursts. Found on an RX 6800 at 4K.
 - Real-hardware test (`run-hardware-test.sh`) with heat safety limits.
-- Demo scene and 24 headless tests.
+- Demo scene and 26 headless tests.

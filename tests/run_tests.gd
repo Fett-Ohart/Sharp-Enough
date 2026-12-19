@@ -24,6 +24,7 @@ func _init() -> void:
 	test_vsync_capped_frame_time()
 	test_very_slow_machine_still_reacts()
 	test_changes_are_gradual()
+	test_holds_level_between_bursts_while_braced()
 	test_no_gpu_timing_falls_back()
 	print("\n%d checks, %d failed" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
@@ -214,3 +215,18 @@ func test_changes_are_gradual() -> void:
 	s.g.release(tok)
 	s.run(10.0)
 	check(s.biggest_jump <= 0.0201, "never jumps more than 2%% at once (biggest %.3f)" % s.biggest_jump)
+
+
+func test_holds_level_between_bursts_while_braced() -> void:
+	var s := _sim(9.0)
+	var tok: int = s.g.brace("ai_dm", 0.85, -1.0, s.t)
+	for i in 4: # AI bursts with quiet gaps in between
+		s.gpu_at_native = 22.0
+		s.run(3.0)
+		s.gpu_at_native = 9.0
+		s.run(4.0)
+	var held: float = s.g.scale
+	s.g.release(tok)
+	check(held <= 0.8, "stays down between AI bursts while braced (%d%%)" % roundi(held * 100))
+	s.run(6.0)
+	check(s.g.scale > held, "climbs back once the brace is released")
