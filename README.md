@@ -47,7 +47,7 @@ Sharp Enough does that well, and adds what the others don't:
 These numbers come from a real AMD Radeon RX 6800 at 4K and 120 Hz, with a
 real local AI model (the kind that runs a game's dungeon master) working next
 to the game. The full frame-by-frame log is in
-[`docs/hardware-results`](docs/hardware-results/rx6800-4k-120hz), and you can
+[`docs/hardware-results`](docs/hardware-results), and you can
 run the same test on your own PC (see [Try the demo](#try-the-demo)).
 ## What it looks like
 
