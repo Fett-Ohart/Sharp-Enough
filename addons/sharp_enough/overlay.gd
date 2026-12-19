@@ -39,6 +39,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	# Stay readable on big screens: 1x at 1080p, 2x at 4K.
+	var k := maxf(1.0, get_viewport().get_visible_rect().size.y / 1080.0)
+	_panel.scale = Vector2(k, k)
 	var s: Dictionary = get_parent().get_stats()
 	_push(_gpu_hist, s.gpu_ms if s.gpu_ms > 0.0 else s.frame_ms)
 	_push(_scale_hist, s.scale)

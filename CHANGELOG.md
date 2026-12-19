@@ -15,9 +15,10 @@ First version.
 - Learns a level per heads-up name and remembers it between sessions.
 - Leaves the image alone when the CPU, not the GPU, is the slow part.
 - Ignores one-off hitches, but still reacts on very slow machines.
-- On-screen readout with a frame-time graph (F9).
+- On-screen readout with a frame-time graph (F9), scaled up on 4K screens.
 - All options in Project Settings.
 - Holds its level while a heads-up is active, so bursty work (an AI writing
   in spurts) doesn't catch it out between bursts. Found on an RX 6800 at 4K.
 - Real-hardware test (`run-hardware-test.sh`) with heat safety limits.
+- First real-hardware results (RX 6800, 4K 120 Hz) with the raw frame log.
 - Demo scene and 26 headless tests.

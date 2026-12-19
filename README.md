@@ -41,9 +41,14 @@ Sharp Enough does that well, and adds what the others don't:
   Project Settings if you want it.
 
 <p align="center">
-  <img src="docs/images/brace-chart.png" alt="Chart: with a heads-up the frame rate stays at 60 and the scale drops less; without one there are stuttered frames while it catches up" width="100%">
+  <img src="docs/images/real-gpu-results.png" alt="Measured on an RX 6800 at 4K 120 Hz: during a GPU spike Sharp Enough gets back to 120 fps in 1.5 s while off stays at 88 fps; with a local AI model running, stuttered frames drop from 29 to 8, and 6 with a heads-up" width="100%">
 </p>
 
+These numbers come from a real AMD Radeon RX 6800 at 4K and 120 Hz, with a
+real local AI model (the kind that runs a game's dungeon master) working next
+to the game. The full frame-by-frame log is in
+[`docs/hardware-results`](docs/hardware-results/rx6800-4k-120hz), and you can
+run the same test on your own PC (see [Try the demo](#try-the-demo)).
 ## What it looks like
 
 <p align="center">
@@ -124,10 +129,9 @@ Everything lives under **Project Settings > Sharp Enough** (turn on
 | `debug/overlay` | off | Show the readout at startup. |
 
 <p align="center">
-  <img src="docs/images/captures/demo-overlay.jpg" alt="The on-screen readout showing frame rate, GPU time, scale and a frame-time graph" width="70%">
-  <br><sub>The readout (F9). Captured on a software renderer, hence the tiny frame rate.</sub>
+  <img src="docs/images/captures/rx6800-readout.png" alt="The on-screen readout on an RX 6800 during the AI test: 120 fps, GPU 7.1 ms, scale 75%, braced for ai_dm" width="45%">
+  <br><sub>The readout (F9), captured on the RX 6800 while the AI was running.</sub>
 </p>
-
 ## Good to know
 
 - **FSR 1 or FSR 2?** FSR 1 is the default: cheap, and fast particles never
