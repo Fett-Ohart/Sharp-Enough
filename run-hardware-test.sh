@@ -14,6 +14,11 @@ GODOT_NAME=Godot_v4.8-stable_linux.x86_64
 
 # 1. Find Godot 4.8: reuse the one from the AI test if it's there.
 GODOT="${GODOT:-}"; AI=""
+# GODOT may also be a folder (for example an unzipped custom Godot build).
+if [ -n "$GODOT" ] && [ -d "$GODOT" ]; then
+  GODOT="$(find "$GODOT" -maxdepth 3 -type f -iname '*godot*' ! -iname '*.zip' ! -iname '*.txt' ! -iname '*.so' | head -n 1)"
+  [ -n "$GODOT" ] && chmod +x "$GODOT"
+fi
 for d in "$HOME"/Downloads/ai-dm-test-main* "$HOME"/ai-dm-test-main* "$HERE"/../ai-dm-test-main*; do
   if [ -x "$d/tools_bin/$GODOT_NAME" ]; then
     [ -z "$GODOT" ] && GODOT="$d/tools_bin/$GODOT_NAME"
