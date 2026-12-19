@@ -16,6 +16,7 @@ extends Node
 
 var out_dir := ""
 var ai_folder := ""
+var photos_only := false
 
 var _demo: Node
 var _csv: FileAccess
@@ -44,6 +45,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--ai-folder="):
 			ai_folder = arg.trim_prefix("--ai-folder=")
+		elif arg == "--photos-only":
+			photos_only = true
 		elif arg == "--upscaler=fsr2":
 			get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 		elif arg == "--upscaler=fsr3":
@@ -88,6 +91,10 @@ func _run() -> void:
 	_say("Screen: %dx%d at %s, aiming for %d fps" % [size.x, size.y,
 		("%d Hz" % roundi(hz)) if hz > 0.0 else "unknown Hz", roundi(1000.0 / _budget)])
 	_say("Upscaler: " + SharpEnough.get_stats().upscaler)
+	if photos_only:
+		await _photos()
+		_finish()
+		return
 	var have_ai := _ai_ready()
 	_say("Real AI phases: " + ("yes, using " + ai_folder if have_ai else "skipped (AI test folder not found)"))
 
@@ -112,6 +119,8 @@ func _run() -> void:
 		await _rest(6.0)
 		await _phase_run("6 real AI, Sharp Enough on, with heads-up", true, _base_work, 30.0, "ai_brace")
 		await _phase_run("6b recovery after AI", true, _base_work, 10.0)
+	if not _stop:
+		await _photos()
 	_finish()
 
 
@@ -234,6 +243,28 @@ func _summarise(name: String, sharp_on: bool) -> Dictionary:
 		roundi(d.avg_scale * 100.0), roundi(d.min_scale * 100.0)]
 	_say(line)
 	return d
+
+
+## Same camera, same scene, same load for every upscaler, so close-ups can be
+## compared fairly. Saved as PNG (no compression blur). Not part of the timings.
+func _photos() -> void:
+	_say("Taking comparison photos (about 15 seconds)...")
+	SharpEnough.enabled = false
+	SharpEnough.show_overlay(false)
+	_demo.set_process(false)
+	_demo._pivot.rotation.y = 0.6
+	_demo._set_work(20)
+	var tag: String = SharpEnough.get_stats().upscaler.replace(" ", "").to_lower()
+	for sc in [1.0, 0.75, 0.5]:
+		SharpEnough.set_limits(0.25, 1.0)
+		SharpEnough.set_scale(sc)
+		# Temporal upscalers (FSR 2 and 3) need a moment to build up detail.
+		await _wait(1.5)
+		get_viewport().get_texture().get_image().save_png(
+			out_dir.path_join("photo_%s_%d.png" % [tag, roundi(sc * 100.0)]))
+	SharpEnough.set_limits(SharpEnough.governor.min_scale, 1.0)
+	_demo.set_process(true)
+	SharpEnough.show_overlay(true)
 
 
 func _finish() -> void:
