@@ -20,7 +20,8 @@ First version.
 - All options in Project Settings.
 - Holds its level while a heads-up is active, so bursty work (an AI writing
   in spurts) doesn't catch it out between bursts. Found on an RX 6800 at 4K.
-- Real-hardware test (`run-hardware-test.sh`, add `fsr2` to test FSR 2) with
-  heat safety limits.
-- First real-hardware results (RX 6800, 4K 120 Hz) with the raw frame log.
+- Real-hardware test (`run-hardware-test.sh all` runs FSR 1, 2 and 3 back to
+  back with cool-down breaks and close-up photos) with heat safety limits.
+- Real-hardware results for FSR 1, FSR 2 and FSR 3 (unofficial build) on an
+  RX 6800 at 4K 120 Hz, with the raw frame logs.
 - Demo scene and 26 headless tests.

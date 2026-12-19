@@ -41,12 +41,14 @@ Sharp Enough does that well, and adds what the others don't:
   Project Settings if you want it.
 
 <p align="center">
-  <img src="docs/images/real-gpu-results.png" alt="Measured on an RX 6800 at 4K 120 Hz: during a GPU spike Sharp Enough gets back to 120 fps in 1.5 s while off stays at 88 fps; with a local AI model running, stuttered frames drop from 29 to 8, and 6 with a heads-up" width="100%">
+  <img src="docs/images/real-gpu-results.png" alt="Measured on an RX 6800 at 4K 120 Hz with a local AI model running. Stuttered frames in 30 seconds, off then on: FSR 1 47 to 12, FSR 2 130 to 48, FSR 3 131 to 69. In a GPU spike every upscaler goes from about 88 fps off to 118 fps on" width="100%">
 </p>
 
 These numbers come from a real AMD Radeon RX 6800 at 4K and 120 Hz, with a
 real local AI model (the kind that runs a game's dungeon master) working next
-to the game. The full frame-by-frame log is in
+to the game. All three upscalers ran back to back on the same PC. FSR 3 comes
+from an unofficial Godot 4.8 build, since stock Godot doesn't have it yet, so
+treat that column as a preview. The full frame-by-frame logs are in
 [`docs/hardware-results`](docs/hardware-results), and you can
 run the same test on your own PC (see [Try the demo](#try-the-demo)).
 ## What it looks like
@@ -57,6 +59,14 @@ run the same test on your own PC (see [Try the demo](#try-the-demo)).
 
 The default floor is **75%**, which is 44% fewer pixels for the GPU to shade.
 With FSR 1 upscaling most players will never spot it, and the UI stays pin sharp.
+
+<p align="center">
+  <img src="docs/images/upscalers-closeup.png" alt="Zoomed crops of the same 4K frame from the RX 6800 test with FSR 1, FSR 2 and FSR 3 at 100%, 75% and 50% render scale" width="100%">
+</p>
+
+Here is one edge from the real-GPU test, zoomed in, with each upscaler.
+FSR 1 gets a little jagged at low scales; FSR 2 and FSR 3 stay smoother but
+cost more GPU time per frame.
 
 ## Install
 
@@ -159,12 +169,14 @@ the readout.
 
 Tests: `godot --headless --path . -s tests/run_tests.gd`
 
-Real-hardware test (Linux): `bash run-hardware-test.sh` (or
-`bash run-hardware-test.sh fsr2` to test with FSR 2). It calibrates a load
-for your GPU, then measures sudden spikes and a real local AI model running
-next to the game, with Sharp Enough off, on, and on with a heads-up. Results
-land in `results/summary.txt` and `results/frames.csv`. It pauses or stops
-itself if the GPU gets hot.
+Real-hardware test (Linux): `bash run-hardware-test.sh all` runs FSR 1,
+FSR 2 and (if it finds a Godot build that has it) FSR 3 back to back, with
+cool-down breaks. Use `fsr1`, `fsr2` or `fsr3` to test just one. It calibrates
+a load for your GPU, then measures sudden spikes and a real local AI model
+running next to the game, with Sharp Enough off, on, and on with a heads-up,
+and takes close-up photos at the end. Results land in `results-<upscaler>/`.
+It pauses or stops itself if the GPU gets hot. Options are listed at the top
+of the script.
 
 ## Roadmap
 

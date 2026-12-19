@@ -27,7 +27,7 @@ Public. Then add these topics on the repo's front page (the gear next to
    Source code link: https://github.com/Fett-Ohart/Sharp-Enough
 4. **AI usage disclosure (required):** tick that AI was used and paste the AI note below.
 5. **Media** tab: thumbnail `docs/images/store-thumbnail.jpg`; screenshots
-   `docs/images/real-gpu-results.png`, `docs/images/compare.png`,
+   `docs/images/real-gpu-results.png`, `docs/images/upscalers-closeup.png`, `docs/images/compare.png`,
    `docs/images/captures/rx6800-4k-ai-braced.jpg`.
 6. **Versions** tab: upload the zip (GitHub > Code > Download ZIP gives only the
    `addons` folder, thanks to `.gitattributes`). Version name `0.1.0`, minimum

@@ -1,68 +1,48 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
 <script src="real-results.js"></script>
 <style>
-body { width:1280px; height:640px; padding:34px 48px; }
+body { width:1280px; height:640px; padding:34px 48px; box-sizing:border-box; }
 h2 { margin:0 0 4px; font-size:30px; }
-p.sub { margin:0 0 18px; color:var(--muted); font-size:17px; }
-.row { display:flex; gap:40px; }
-.panel h3 { margin:0 0 2px; font: 600 18px Inter, sans-serif; }
-.panel .note { color:var(--muted); font-size:14px; margin-bottom:8px; }
-.legend { font-size:14px; color:var(--ink); }
-.legend i { display:inline-block; width:20px; height:3px; border-radius:2px; vertical-align:middle; margin:0 6px 0 14px; }
-.legend i:first-child { margin-left:0; }
+p.sub { margin:0 0 22px; color:var(--muted); font-size:17px; }
+.row { display:flex; gap:28px; }
+.panel { flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px 18px 12px; }
+.panel h3 { margin:0; font: 600 24px "Space Grotesk", Inter, sans-serif; }
+.panel .note { color:var(--muted); font-size:14px; margin:2px 0 6px; }
+.spike { font-size:15px; margin-top:4px; }
+.spike b { font-family:"Space Grotesk",sans-serif; font-size:19px; }
+.spike .off { color:var(--amberHi); } .spike .on { color:var(--cyanHi); }
 svg text { fill: var(--muted); font: 13px Inter, sans-serif; }
-svg .val { fill: var(--ink); font: 600 22px "Space Grotesk", Inter, sans-serif; }
+svg .val { fill: var(--ink); font: 600 20px "Space Grotesk", Inter, sans-serif; }
 svg .lab { fill: var(--ink); font: 500 14px Inter, sans-serif; }
-.foot { color:var(--muted); font-size:13px; margin-top:6px; }
+.foot { color:var(--muted); font-size:13px; margin-top:14px; }
 </style></head><body>
-<h2 class="display">Measured on a real GPU</h2>
-<p class="sub">AMD Radeon RX 6800 · 4K at 120 Hz · Linux (RADV) · Godot 4.8 · FSR 1. Raw frame log in <b>docs/hardware-results</b>.</p>
-<div class="row">
-  <div class="panel" style="width:640px">
-    <h3>A sudden GPU spike (30% over budget)</h3>
-    <div class="note">Frames per second, averaged every 0.25 s</div>
-    <div class="legend"><i style="background:var(--amber)"></i>Sharp Enough off<i style="background:var(--cyan)"></i>Sharp Enough on</div>
-    <svg id="a" width="640" height="380"></svg>
-  </div>
-  <div class="panel" style="width:500px">
-    <h3>A real local AI model running beside the game</h3>
-    <div class="note">Stuttered frames in 30 seconds (lower is better)</div>
-    <svg id="b" width="500" height="406"></svg>
-  </div>
-</div>
+<h2 class="display">Measured on a real GPU, with each upscaler</h2>
+<p class="sub">AMD Radeon RX 6800 · 4K at 120 Hz · Linux (RADV) · Godot 4.8 · real local AI beside the game</p>
+<div class="row" id="row"></div>
+<div class="foot">Bars: stuttered frames in 30 s while the AI writes (lower is better). A stuttered frame took longer than 12.5 ms (1.5 frames at 120 Hz).
+Spike: average fps with the GPU pushed 30% over budget. Heat safety paused the test a few times; paused time is not counted.</div>
 <script>
 const ns='http://www.w3.org/2000/svg';
 const mk=(svg,t,a,txt)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;};
-// Panel A
-(function(){
-  const s=document.getElementById('a'), L=44, R=630, T=16, B=340;
-  const x=t=>L+(R-L)*t/12, y=v=>B-(B-T)*(v-60)/(130-60);
-  for(const v of [60,90,120]){ mk(s,'line',{x1:L,x2:R,y1:y(v),y2:y(v),stroke:'rgba(255,255,255,0.08)'}); mk(s,'text',{x:L-8,y:y(v)+4,'text-anchor':'end'},v); }
-  for(let t=0;t<=12;t+=2) mk(s,'text',{x:x(t),y:B+20,'text-anchor':'middle'},t+' s');
-  for(const [k,c] of [['spike_off','#e07a24'],['spike_on','#2fa3dc']]){
-    const pts=REAL[k].filter(p=>p[0]<=11.75).map(p=>x(p[0]+0.125).toFixed(1)+','+y(Math.min(130,p[1])).toFixed(1)).join(' ');
-    mk(s,'polyline',{points:pts,fill:'none',stroke:c,'stroke-width':2,'stroke-linejoin':'round'});
-  }
-  const avg=k=>{const v=REAL[k].filter(p=>p[0]>=2&&p[0]<12);return Math.round(v.reduce((a,p)=>a+p[1],0)/v.length);};
-  mk(s,'text',{x:x(7),y:y(avg('spike_on'))-12,class:'lab','text-anchor':'middle'},`on: back to ${avg('spike_on')} fps in 1.5 s, at 75% sharpness`);
-  mk(s,'text',{x:x(7),y:y(avg('spike_off'))+24,class:'lab','text-anchor':'middle'},`off: stuck at ${avg('spike_off')} fps`);
-})();
-// Panel B
-(function(){
-  const s=document.getElementById('b'), st=REAL.stutters;
-  const data=[["Off", st["4 real AI, Sharp Enough OFF"], '#e07a24'],
-              ["On", st["5 real AI, Sharp Enough on, no heads-up"], '#2fa3dc'],
-              ["On + heads-up", st["6 real AI, Sharp Enough on, with heads-up"], '#2fa3dc']];
-  const B=330, T=40, max=Math.max(...data.map(d=>d[1])), bw=92, gap=60, L=40;
-  mk(s,'line',{x1:20,x2:480,y1:B,y2:B,stroke:'rgba(255,255,255,0.2)'});
-  data.forEach((d,i)=>{
-    const h=(B-T)*d[1]/max, x0=L+i*(bw+gap);
-    mk(s,'path',{d:`M${x0},${B} V${B-h+4} q0,-4 4,-4 H${x0+bw-4} q4,0 4,4 V${B} Z`,fill:d[2]});
-    mk(s,'text',{x:x0+bw/2,y:B-h-10,class:'val','text-anchor':'middle'},d[1]);
-    mk(s,'text',{x:x0+bw/2,y:B+22,class:'lab','text-anchor':'middle'},d[0]);
+const max=Math.max(...REAL.flatMap(r=>r.ai));
+for(const r of REAL){
+  const p=document.createElement('div'); p.className='panel';
+  p.innerHTML=`<h3>${r.name}</h3><div class="note">${r.note}</div>`;
+  const s=document.createElementNS(ns,'svg'); s.setAttribute('width',340); s.setAttribute('height',300); p.appendChild(s);
+  const B=250, T=34, bw=80, gap=24, L=26;
+  mk(s,'line',{x1:10,x2:330,y1:B,y2:B,stroke:'rgba(255,255,255,0.2)'});
+  [['Off','#e07a24'],['On','#2fa3dc'],['On + heads-up','#2fa3dc']].forEach((d,i)=>{
+    const v=r.ai[i], h=Math.max(4,(B-T)*v/max), x0=L+i*(bw+gap);
+    mk(s,'path',{d:`M${x0},${B} V${B-h+4} q0,-4 4,-4 H${x0+bw-4} q4,0 4,4 V${B} Z`,fill:d[1]});
+    mk(s,'text',{x:x0+bw/2,y:B-h-8,class:'val','text-anchor':'middle'},v);
+    mk(s,'text',{x:x0+bw/2,y:B+20,class:'lab','text-anchor':'middle'},d[0]);
   });
-  mk(s,'text',{x:250,y:B+52,'text-anchor':'middle'},'All three held 120 fps on average; stutters are the frames that weren\u2019t.');
-})();
+  const cut=Math.round(100*(1-r.ai[2]/r.ai[0]));
+  mk(s,'text',{x:170,y:14,class:'lab','text-anchor':'middle'},`${cut}% fewer stutters`);
+  const sp=document.createElement('div'); sp.className='spike';
+  sp.innerHTML=`Spike: <b class="off">${Math.round(r.spike[0])} fps</b> off → <b class="on">${Math.round(r.spike[1])} fps</b> on`;
+  p.appendChild(sp);
+  document.getElementById('row').appendChild(p);
+}
 </script>
-<div class="foot">A stuttered frame took longer than 1.5 frames (12.5 ms at 120 Hz). Heat safety paused the AI a few times; paused time is not counted.</div>
 </body></html>
