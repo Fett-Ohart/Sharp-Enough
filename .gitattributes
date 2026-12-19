@@ -1,0 +1,7 @@
+# Normalize line endings for all files that Git considers text files.
+* text=auto eol=lf
+
+# Only the add-on folder goes into Asset Store / GitHub zip downloads.
+/**        export-ignore
+/addons    !export-ignore
+/addons/** !export-ignore

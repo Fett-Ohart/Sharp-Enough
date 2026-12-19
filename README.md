@@ -1,2 +1,157 @@
-# Sharp-Enough
-Dynamic resolution for Godot 4: keeps your game smooth by trading just enough sharpness. UI stays crisp. Free, MIT.
+<p align="center">
+  <img src="docs/images/banner.jpg" alt="Sharp Enough: dynamic resolution for Godot 4" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://godotengine.org"><img alt="Godot 4.8+" src="https://img.shields.io/badge/Godot-4.8%2B-478cbf?logo=godotengine&logoColor=white"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2fa3dc"></a>
+  <img alt="Renderers" src="https://img.shields.io/badge/renderers-Forward%2B%20%C2%B7%20Mobile%20%C2%B7%20Compatibility-e07a24">
+  <img alt="Pure GDScript" src="https://img.shields.io/badge/pure-GDScript-6b7a99">
+</p>
+
+**Sharp Enough** keeps your Godot game smooth by drawing the 3D scene slightly
+smaller when the GPU is running out of time, then sharpening it back up when
+there is room again. Your UI, text and 2D are never touched.
+
+Your players won't notice 85%. They *will* notice a stutter.
+
+## Why another one?
+
+Most dynamic resolution scripts wait for the frame rate to drop, then react.
+Sharp Enough does that well, and adds what the others don't:
+
+- **Heads-up before heavy work.** Your game can say "something heavy is about to
+  start" (a local AI model, a big spell, a streaming burst) and the resolution
+  drops *before* the slowdown instead of after it.
+- **It learns.** Each kind of heads-up remembers how far it had to drop last
+  time, so the next one is just right.
+- **Measures the GPU, not just the frame rate.** With vsync on, every frame looks
+  like exactly 16.7 ms however busy the GPU is. Sharp Enough reads real GPU time,
+  so it knows how much headroom it actually has.
+- **Knows when resolution won't help.** If the CPU is the slow part, lowering
+  resolution only makes the game blurrier. Sharp Enough sees that and leaves
+  your image alone.
+- **No see-sawing.** It reacts to the slowest frames rather than the average,
+  steps in small fixed sizes, waits for timings to settle after each change, and
+  climbs back up slowly. One-off hitches (shader compiles, loading) are ignored.
+- **Zero setup.** Enable the plugin and it works. Every knob lives in
+  Project Settings if you want it.
+
+<p align="center">
+  <img src="docs/images/brace-chart.png" alt="Chart: with a heads-up the frame rate stays at 60 and the scale drops less; without one there are four stuttered frames" width="100%">
+</p>
+
+## What it looks like
+
+<p align="center">
+  <img src="docs/images/compare.png" alt="Zoomed crops of the same frame at 100%, 75% and 50% render scale, plus UI text that stays crisp" width="100%">
+</p>
+
+The default floor is **75%**, which is 44% fewer pixels for the GPU to shade.
+With FSR 1 upscaling most players will never spot it, and the UI stays pin sharp.
+
+## Install
+
+1. Copy the `addons/sharp_enough` folder into your project's `addons` folder
+   (or install **Sharp Enough** from the Godot Asset Store once it's listed).
+2. Open **Project > Project Settings > Plugins** and enable **Sharp Enough**.
+
+That's it. A `SharpEnough` autoload is added and starts working on the main
+window right away.
+
+## Give it a heads-up
+
+```gdscript
+# Before something heavy starts (an AI model, a voice line, a huge effect):
+var token := SharpEnough.brace("ai_dm")
+await run_the_dungeon_master()
+SharpEnough.release(token)   # tells Sharp Enough the work is over
+
+# Or for a fixed amount of time:
+SharpEnough.brace_for(2.5, "fireball")
+```
+
+Give each kind of heavy work its own name. Sharp Enough starts each new name at
+85% and learns from there. You can also pass a cap yourself:
+`SharpEnough.brace("cutscene", 0.8)`.
+
+## API
+
+| Call | What it does |
+|---|---|
+| `brace(reason, cap)` | Drop now and stay capped until `release()`. Returns a token. |
+| `brace_for(seconds, reason, cap)` | Same, but ends by itself. |
+| `release(token)` / `release_all()` | End braces; recovery is quicker afterwards. |
+| `get_scale()` / `set_scale(v)` | Read or set the current render scale. |
+| `set_limits(min, max)` | Lowest and highest scale. Great for a player "sharpness" option. |
+| `set_target_fps(fps)` | Frame rate to aim for. `0` follows the monitor or `Engine.max_fps`. |
+| `set_target(viewport)` | Scale a SubViewport instead of the main window. |
+| `get_stats()` | Frame, GPU and CPU time, scale, bottleneck, active braces. |
+| `show_overlay(on)` | The on-screen readout. F9 toggles it too. |
+| `enabled` | Pause or resume automatic scaling. |
+
+Signals: `scale_changed(new_scale, old_scale, reason)` and
+`bottleneck_changed(bottleneck)`.
+
+Want the brain without the node? `SharpEnoughGovernor` is a plain class you can
+feed timings to yourself.
+
+## Settings
+
+Everything lives under **Project Settings > Sharp Enough** (turn on
+**Advanced Settings** to see the tuning knobs).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `general/enabled` | on | Start scaling automatically. |
+| `general/upscaler` | Auto | Auto, FSR 1, FSR 2 or Bilinear. Auto keeps your project's choice, else FSR 1. |
+| `general/target_fps` | 0 | 0 = match the monitor. |
+| `general/remember_braces` | on | Save learned heads-up levels between sessions. |
+| `limits/min_scale` | 0.75 | Never go below this. |
+| `limits/max_scale` | 1.0 | Never go above this. Above 1.0 supersamples. |
+| `limits/step` | 0.05 | Size of each change. |
+| `tuning/drop_ratio` | 0.95 | Drop when the slow frames pass this share of the budget. |
+| `tuning/raise_ratio` | 0.80 | Raise only if the next step stays under this share. |
+| `tuning/raise_delay` | 2.0 s | Calm time needed before each step up. |
+| `tuning/require_gpu_bound` | on | Don't blur a CPU-bound game. |
+| `debug/overlay` | off | Show the readout at startup. |
+
+<p align="center">
+  <img src="docs/images/captures/demo-overlay.jpg" alt="The on-screen readout showing frame rate, GPU time, scale and a frame-time graph" width="70%">
+  <br><sub>The readout (F9). Captured on a software renderer, hence the tiny frame rate.</sub>
+</p>
+
+## Good to know
+
+- **FSR 1 or FSR 2?** FSR 1 is the default: cheap, and fast particles never
+  smear. FSR 2 looks sharper on still scenes but can leave faint trails behind
+  sparks and spells. Try both.
+- **Renderers.** Forward+ gets FSR 1 and 2, Mobile gets FSR 1, Compatibility
+  falls back to bilinear (Godot's limits, not ours).
+- **Each change costs a little.** Godot rebuilds its render buffers when the
+  scale changes, which is why Sharp Enough moves in a few fixed steps instead of
+  every frame.
+- **Nothing runs when your game isn't running.** No threads, no background
+  work, one small config file in `user://` for the learned levels.
+
+## Try the demo
+
+Clone this repo and open it in Godot 4.8. The demo scene lets you crank the
+GPU load up and down (Up/Down) and fake an AI heads-up (Enter) while watching
+the readout.
+
+Tests: `godot --headless --path . -s tests/run_tests.gd`
+
+## Roadmap
+
+- **FSR 3.1** as soon as Godot ships its custom upscaler hook
+  ([godot#114670](https://github.com/godotengine/godot/pull/114670)).
+- Optional extra levers besides resolution (shadow and effect quality).
+- An editor dock with live graphs while you play-test.
+
+Ideas and bug reports are welcome in the issues.
+
+## License
+
+MIT, free for any project, commercial included. See [LICENSE](LICENSE).
+Copyright (c) 2026 Joshua C.

@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<script src="brace-chart-data.js"></script>
+<style>
+body { width:1280px; height:620px; padding:36px 48px; }
+h2 { margin:0 0 6px; font-size:30px; }
+p.sub { margin:0 0 10px; color:var(--muted); font-size:17px; }
+.legend { font-size:16px; margin-bottom:6px; }
+.legend i { display:inline-block; width:22px; height:3px; border-radius:2px; vertical-align:middle; margin:0 8px 0 18px; }
+svg text { fill: var(--muted); font: 13px Inter, sans-serif; }
+svg .lab { fill: var(--ink); font: 600 14px Inter, sans-serif; }
+</style></head><body>
+<h2 class="display">A heads-up before heavy work beats reacting after it</h2>
+<p class="sub">Real Sharp Enough logic, pretend GPU. A 60 fps scene gets an extra 9 ms of work from 3 s to 8 s, like an AI model starting up. Releasing the heads-up also tells Sharp Enough the work is over, so it climbs back faster.</p>
+<div class="legend"><i style="background:var(--amber)"></i>No heads-up (reacts to the slowdown)<i style="background:var(--cyan)"></i>With <code>SharpEnough.brace()</code> 0.2 s before</div>
+<svg id="c" width="1184" height="440"></svg>
+<script>
+const W=1184, H=440, L=70, R=20;
+const panels=[{key:1, y0:20, h:170, min:25, max:65, ticks:[30,45,60], title:"Frames per second", fmt:v=>v},
+              {key:2, y0:250, h:150, min:0.7, max:1.02, ticks:[0.75,0.85,1.0], title:"Render scale", fmt:v=>Math.round(v*100)+"%"}];
+const svg=document.getElementById('c'); const ns='http://www.w3.org/2000/svg';
+const el=(t,a,txt)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;};
+const x=t=>L+(W-L-R)*t/20;
+// AI window shading
+for(const p of panels){ el('rect',{x:x(3),y:p.y0,width:x(8)-x(3),height:p.h,fill:'rgba(255,255,255,0.05)'}); }
+el('text',{x:x(5.5),y:14,'text-anchor':'middle'},'AI working');
+for(const p of panels){
+  const y=v=>p.y0+p.h*(1-(v-p.min)/(p.max-p.min));
+  el('text',{x:L,y:p.y0-6,class:'lab'},p.title);
+  for(const t of p.ticks){ el('line',{x1:L,x2:W-R,y1:y(t),y2:y(t),stroke:'rgba(255,255,255,0.08)'}); el('text',{x:L-10,y:y(t)+4,'text-anchor':'end'},p.fmt(t)); }
+  for(const [name,col] of [['plain','#e07a24'],['braced','#2fa3dc']]){
+    const pts=CHART[name].map(d=>x(d[0]).toFixed(1)+','+y(Math.max(p.min,d[p.key])).toFixed(1)).join(' ');
+    el('polyline',{points:pts,fill:'none',stroke:col,'stroke-width':2,'stroke-linejoin':'round'});
+  }
+}
+for(let s=0;s<=20;s+=2) el('text',{x:x(s),y:H-12,'text-anchor':'middle'},s+' s');
+const drops=CHART.plain.filter(d=>d[1]<59).length, dropsB=CHART.braced.filter(d=>d[1]<59).length;
+el('text',{x:x(8.4),y:panels[0].y0+panels[0].h*0.55,class:'lab'},`${drops} stuttered frames without a heads-up, ${dropsB} with one`);
+</script>
+</body></html>

@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to Sharp Enough. Every version's notes are kept.
+
+## 0.1.0 (unreleased)
+
+First version.
+
+- Automatic render scale from real GPU time, using the slow end of recent frames.
+- FSR 1, FSR 2 and bilinear upscaling, with safe fallbacks per renderer.
+- Heads-up API (`brace`, `brace_for`, `release`) that drops before heavy work and
+  recovers faster once it ends.
+- Learns a level per heads-up name and remembers it between sessions.
+- Leaves the image alone when the CPU, not the GPU, is the slow part.
+- Ignores one-off hitches, but still reacts on very slow machines.
+- On-screen readout with a frame-time graph (F9).
+- All options in Project Settings.
+- Demo scene and 23 headless tests.

@@ -1,0 +1,23 @@
+; Demo and test project for the Sharp Enough add-on.
+; The add-on itself is everything inside addons/sharp_enough/.
+
+config_version=5
+
+[application]
+
+config/name="Sharp Enough Demo"
+run/main_scene="res://demo/demo.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://addons/sharp_enough/icon.svg"
+
+[autoload]
+
+SharpEnough="*res://addons/sharp_enough/sharp_enough.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/sharp_enough/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
