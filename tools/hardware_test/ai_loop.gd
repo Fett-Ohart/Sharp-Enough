@@ -14,12 +14,15 @@ const LINES := [
 ]
 
 var _dir := ""
+var _model := "res://models/dm-model.gguf"
 
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--control="):
 			_dir = a.trim_prefix("--control=")
+		elif a.begins_with("--model="):
+			_model = a.trim_prefix("--model=")
 	_run.call_deferred()
 
 
@@ -32,7 +35,7 @@ func _run() -> void:
 	var resolver = load("res://scripts/resolver.gd").new(game_state, load("res://scripts/rules.gd").new(1))
 	var team = load("res://scripts/dm_team.gd").new()
 	root.add_child(team)
-	team.setup(game_state, "res://models/dm-model.gguf")
+	team.setup(game_state, _model)
 	await team.warm_up()
 	FileAccess.open(_dir.path_join("ai_ready"), FileAccess.WRITE).store_string("ready")
 	print("AI ready")

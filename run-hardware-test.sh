@@ -5,6 +5,8 @@
 #   GODOT=/path/to/godot-with-fsr3 bash run-hardware-test.sh fsr3
 #                                      (FSR 3, needs a Godot build that has it)
 #   bash run-hardware-test.sh fsr2 photos   (just the comparison photos, 1 minute)
+#   AI_MODEL=~/Downloads/ai-dm-test-main/models/other.gguf bash run-hardware-test.sh
+#                                      (a different AI model for the AI phases)
 # Takes about 4 minutes. The demo opens full screen and runs by itself.
 # Stop any time with Esc in the demo, or Ctrl+C in this window. It also stops or pauses by itself
 # if the graphics card gets too hot (see tools/hardware_test/safe_run.sh).
@@ -44,6 +46,8 @@ rm -rf results
 UPSCALER="${1:-fsr1}"
 ARGS=(--hardware-test="$HERE/results" --upscaler="$UPSCALER")
 [ "${2:-}" = "photos" ] && ARGS+=(--photos-only)
+# AI_MODEL=/path/to/model.gguf picks a different AI model for the AI phases.
+[ -n "${AI_MODEL:-}" ] && ARGS+=(--ai-model="$(realpath "$AI_MODEL")")
 [ -n "$AI" ] && ARGS+=(--ai-folder="$AI")
 bash tools/hardware_test/safe_run.sh "$GODOT" --path "$HERE" --fullscreen -- "${ARGS[@]}" 2>&1 \
   | grep --line-buffered -vE '^(ALSA|WARNING: All audio|   at:|ERROR: Condition "status < 0"|scale [0-9]|Godot Engine|Vulkan|NARRATION|TURN|MODEL|$)' 

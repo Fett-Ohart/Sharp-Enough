@@ -17,6 +17,7 @@ extends Node
 var out_dir := ""
 var ai_folder := ""
 var photos_only := false
+var ai_model := ""
 
 var _demo: Node
 var _csv: FileAccess
@@ -45,6 +46,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--ai-folder="):
 			ai_folder = arg.trim_prefix("--ai-folder=")
+		elif arg.begins_with("--ai-model="):
+			ai_model = arg.trim_prefix("--ai-model=")
 		elif arg == "--photos-only":
 			photos_only = true
 		elif arg == "--upscaler=fsr2":
@@ -96,6 +99,8 @@ func _run() -> void:
 		_finish()
 		return
 	var have_ai := _ai_ready()
+	if ai_model != "":
+		_say("AI model: " + ai_model.get_file())
 	_say("Real AI phases: " + ("yes, using " + ai_folder if have_ai else "skipped (AI test folder not found)"))
 
 	await _calibrate()
@@ -295,7 +300,7 @@ func _load_ai() -> bool:
 		DirAccess.remove_absolute(_ctl.path_join(f))
 	_ai_pid = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ai_folder,
 			"-s", ProjectSettings.globalize_path("res://tools/hardware_test/ai_loop.gd"),
-			"--", "--control=" + _ctl])
+			"--", "--control=" + _ctl] + (["--model=" + ai_model] if ai_model != "" else []))
 	_demo._set_work(0)
 	var end := _clock + 240.0
 	while _clock < end and not _stop:
