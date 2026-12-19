@@ -17,4 +17,5 @@ First version.
 - Ignores one-off hitches, but still reacts on very slow machines.
 - On-screen readout with a frame-time graph (F9).
 - All options in Project Settings.
+- Real-hardware test (`run-hardware-test.sh`) with heat safety limits.
 - Demo scene and 24 headless tests.

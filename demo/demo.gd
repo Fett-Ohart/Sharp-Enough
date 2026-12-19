@@ -19,6 +19,10 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--script-run="):
 			_script_run(arg.trim_prefix("--script-run="))
+		elif arg.begins_with("--hardware-test="):
+			var t: Node = preload("res://tools/hardware_test/hardware_test.gd").new()
+			t.out_dir = arg.trim_prefix("--hardware-test=")
+			add_child(t)
 		elif arg.begins_with("--compare="):
 			_compare(arg.trim_prefix("--compare="))
 

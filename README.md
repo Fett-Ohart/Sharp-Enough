@@ -151,6 +151,12 @@ the readout.
 
 Tests: `godot --headless --path . -s tests/run_tests.gd`
 
+Real-hardware test (Linux): `bash run-hardware-test.sh`. It calibrates a load
+for your GPU, then measures sudden spikes and a real local AI model running
+next to the game, with Sharp Enough off, on, and on with a heads-up. Results
+land in `results/summary.txt` and `results/frames.csv`. It pauses or stops
+itself if the GPU gets hot.
+
 ## Roadmap
 
 - **FSR 3.1** as soon as Godot ships its custom upscaler hook

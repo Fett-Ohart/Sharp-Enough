@@ -33,6 +33,10 @@ var enabled := true:
 		if is_node_ready():
 			governor.reset_samples(_now())
 
+## Stop measuring while the game window is in the background (on by default,
+## since timings from a hidden window are misleading).
+var pause_when_unfocused := true
+
 ## The viewport being scaled. Defaults to the main window.
 var target: Viewport
 
@@ -69,7 +73,7 @@ func _process(_delta: float) -> void:
 	_last_usec = usec
 	if _fps_setting <= 0:
 		governor.budget_ms = 1000.0 / _auto_fps()
-	if not enabled or not _focused or frame_ms <= 0.0:
+	if not enabled or (pause_when_unfocused and not _focused) or frame_ms <= 0.0:
 		return
 	var now := _now()
 	var rid := target.get_viewport_rid()
