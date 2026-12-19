@@ -2,7 +2,7 @@
 
 All notable changes to Sharp Enough. Every version's notes are kept.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-19)
 
 First version.
 
@@ -19,6 +19,7 @@ First version.
 - All options in Project Settings.
 - Holds its level while a heads-up is active, so bursty work (an AI writing
   in spurts) doesn't catch it out between bursts. Found on an RX 6800 at 4K.
-- Real-hardware test (`run-hardware-test.sh`) with heat safety limits.
+- Real-hardware test (`run-hardware-test.sh`, add `fsr2` to test FSR 2) with
+  heat safety limits.
 - First real-hardware results (RX 6800, 4K 120 Hz) with the raw frame log.
 - Demo scene and 26 headless tests.

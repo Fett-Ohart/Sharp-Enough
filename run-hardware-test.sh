@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sharp Enough real-hardware test (Linux / SteamOS desktop mode).
-#   bash run-hardware-test.sh
+#   bash run-hardware-test.sh          (FSR 1, the default)
+#   bash run-hardware-test.sh fsr2     (FSR 2 instead)
 # Takes about 4 minutes. The demo opens full screen and runs by itself.
 # Stop any time with Esc in the demo, or Ctrl+C in this window. It also stops or pauses by itself
 # if the graphics card gets too hot (see tools/hardware_test/safe_run.sh).
@@ -32,20 +33,22 @@ if [ -n "$AI" ]; then echo "Using the real AI from: $AI"; else echo "AI test fol
 # 2. Prepare and run.
 "$GODOT" --headless --path "$HERE" --import >/dev/null 2>&1 || true
 rm -rf results
-ARGS=(--hardware-test="$HERE/results")
+UPSCALER="${1:-fsr1}"
+ARGS=(--hardware-test="$HERE/results" --upscaler="$UPSCALER")
 [ -n "$AI" ] && ARGS+=(--ai-folder="$AI")
 bash tools/hardware_test/safe_run.sh "$GODOT" --path "$HERE" --fullscreen -- "${ARGS[@]}" 2>&1 \
   | grep --line-buffered -vE '^(ALSA|WARNING: All audio|   at:|ERROR: Condition "status < 0"|scale [0-9]|Godot Engine|Vulkan|NARRATION|TURN|MODEL|$)' 
 
 # 3. Pack the results.
 if [ -f results/summary.txt ]; then
-  rm -f sharp-enough-results.zip
-  (cd results && { zip -q -r ../sharp-enough-results.zip . 2>/dev/null || bsdtar -a -cf ../sharp-enough-results.zip .; })
+  ZIP="sharp-enough-results-$UPSCALER.zip"
+  rm -f "$ZIP"
+  (cd results && { zip -q -r "../$ZIP" . 2>/dev/null || bsdtar -a -cf "../$ZIP" .; })
   echo
   echo "==== RESULTS (copy these lines into the chat) ===="
   cat results/summary.txt
   echo "=================================================="
-  echo "Full results: $HERE/sharp-enough-results.zip (upload it to the chat if you can)"
+  echo "Full results: $HERE/$ZIP (upload it to the chat if you can)"
 else
   echo "The test didn't finish, so there are no results. Copy the lines above into the chat."
 fi

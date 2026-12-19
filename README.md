@@ -155,7 +155,8 @@ the readout.
 
 Tests: `godot --headless --path . -s tests/run_tests.gd`
 
-Real-hardware test (Linux): `bash run-hardware-test.sh`. It calibrates a load
+Real-hardware test (Linux): `bash run-hardware-test.sh` (or
+`bash run-hardware-test.sh fsr2` to test with FSR 2). It calibrates a load
 for your GPU, then measures sudden spikes and a real local AI model running
 next to the game, with Sharp Enough off, on, and on with a heads-up. Results
 land in `results/summary.txt` and `results/frames.csv`. It pauses or stops

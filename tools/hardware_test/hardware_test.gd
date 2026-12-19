@@ -44,6 +44,10 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--ai-folder="):
 			ai_folder = arg.trim_prefix("--ai-folder=")
+		elif arg == "--upscaler=fsr2":
+			get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+		elif arg == "--upscaler=fsr1":
+			get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_csv = FileAccess.open(out_dir.path_join("frames.csv"), FileAccess.WRITE)
 	_csv.store_line("time_s,phase,frame_ms,gpu_ms,render_scale")
@@ -76,6 +80,7 @@ func _run() -> void:
 	var size := get_viewport().get_visible_rect().size
 	_say("Screen: %dx%d at %s, aiming for %d fps" % [size.x, size.y,
 		("%d Hz" % roundi(hz)) if hz > 0.0 else "unknown Hz", roundi(1000.0 / _budget)])
+	_say("Upscaler: " + SharpEnough.get_stats().upscaler)
 	var have_ai := _ai_ready()
 	_say("Real AI phases: " + ("yes, using " + ai_folder if have_ai else "skipped (AI test folder not found)"))
 
