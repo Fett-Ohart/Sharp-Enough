@@ -24,4 +24,9 @@ First version.
   back with cool-down breaks and close-up photos) with heat safety limits.
 - Real-hardware results for FSR 1, FSR 2 and FSR 3 (unofficial build) on an
   RX 6800 at 4K 120 Hz, with the raw frame logs.
-- Demo scene and 26 headless tests.
+- A heads-up may dip below the everyday floor (to 65% by default,
+  `limits/brace_min_scale`), because the real-GPU logs showed most leftover
+  stutters happened while it was already pinned at 75%.
+- Learns each upscaler's fixed GPU cost on the player's PC, so FSR 2 and FSR 3
+  get better predictions and a quicker return to full sharpness.
+- Demo scene and 33 headless tests.

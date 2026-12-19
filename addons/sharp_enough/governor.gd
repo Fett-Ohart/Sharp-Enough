@@ -9,6 +9,11 @@ extends RefCounted
 
 ## Lowest render scale the governor may pick (0.75 = 75% of native per axis).
 var min_scale := 0.75
+## Lowest render scale while the game has given a heads-up (a brace). Heavy
+## work such as a local AI model can need more room than everyday play, so a
+## heads-up may dip a little below [member min_scale]. Set it equal to
+## [member min_scale] to turn this off.
+var brace_min_scale := 0.65
 ## Highest render scale the governor may pick. Values above 1.0 supersample.
 var max_scale := 1.0
 ## Every scale the governor picks is a multiple of this. Fewer distinct sizes
@@ -54,6 +59,12 @@ var glide_brace_interval := 0.02
 ## When the GPU is this far over budget, glide down twice as fast.
 var urgent_ratio := 1.3
 
+## Learn how much of the GPU time is a fixed cost that does not shrink with
+## the render scale (the upscaler itself, post effects, UI). FSR 2 and FSR 3
+## have a bigger fixed cost than FSR 1, so assuming "half the pixels, half the
+## time" would make the governor too careful and slow to sharpen back up.
+var learn_fixed_cost := true
+
 ## The render scale the viewport is using right now.
 var scale := 1.0
 ## Where the scale is gliding to.
@@ -78,6 +89,11 @@ var _recover_to := 0.0
 var release_speedup := 4.0
 var _next_glide := 0.0
 var _urgent := false
+## Learned fixed GPU cost in milliseconds (see learn_fixed_cost).
+var fixed_ms := 0.0
+var _fixed_samples := 0
+var _probe_scale := -1.0
+var _probe_load := 0.0
 
 
 ## Records one frame. Pass 0 for gpu_ms or cpu_ms when they are unknown.
@@ -93,6 +109,9 @@ func add_sample(frame_ms: float, gpu_ms: float, cpu_ms: float, now: float) -> vo
 	_push(_frame, frame_ms)
 	_push(_gpu, gpu_ms)
 	_push(_cpu, cpu_ms)
+	if _probe_scale > 0.0 and _gpu.size() >= mini(window, 20):
+		_learn_fixed(_probe_scale, _probe_load, scale, _median(_gpu))
+		_probe_scale = -1.0
 
 
 ## Returns the scale the viewport should use now. Call once per frame.
@@ -153,14 +172,19 @@ func _decide(now: float, ceiling: float) -> void:
 		_calm_since = -1.0
 		if require_gpu_bound and has_gpu and bottleneck == "cpu":
 			return
-		if level <= min_scale + 0.001:
+		if level <= floor_scale() + 0.001:
 			return
-		# GPU cost grows with pixel count, which is level squared.
-		var wanted := level * sqrt((budget_ms * raise_ratio) / maxf(load_ms, 0.001))
+		var wanted := _scale_for(budget_ms * raise_ratio, load_ms, level)
 		var lowest := level - max_step_down
 		var target := clampf(_snap_down(wanted), lowest, level - step)
 		_urgent = load_ms > budget_ms * urgent_ratio
-		_change(maxf(target, min_scale), now, "load")
+		_change(maxf(target, floor_scale()), now, "load")
+		return
+
+	# A brace that let the scale dip below the everyday floor has ended:
+	# come back up to the floor without waiting for a calm spell.
+	if level < min_scale - 0.001 and not is_braced():
+		_change(minf(min_scale, ceiling), now, "headroom")
 		return
 
 	if level >= ceiling - 0.001:
@@ -175,7 +199,7 @@ func _decide(now: float, ceiling: float) -> void:
 		return
 
 	var up := minf(_snap_down(level + step + 0.0001), ceiling)
-	var predicted := load_ms * (up * up) / (level * level)
+	var predicted := predict(load_ms, level, up)
 	if predicted < budget_ms * raise_ratio:
 		if _calm_since < 0.0:
 			_calm_since = now
@@ -199,7 +223,7 @@ func brace(reason: String, cap: float, seconds: float, now: float) -> int:
 	_next_token += 1
 	_braces[token] = {
 		"reason": reason,
-		"cap": clampf(cap, min_scale, max_scale),
+		"cap": clampf(cap, brace_floor(), max_scale),
 		"until": now + seconds if seconds >= 0.0 else INF,
 		"lowest": target_scale,
 		"before": target_scale,
@@ -242,7 +266,7 @@ func get_learned() -> Dictionary:
 func set_learned(data: Dictionary) -> void:
 	_learned = {}
 	for k in data:
-		_learned[str(k)] = clampf(float(data[k]), min_scale, max_scale)
+		_learned[str(k)] = clampf(float(data[k]), brace_floor(), max_scale)
 
 
 ## Jumps straight to a scale, with no glide (for settings menus and tests).
@@ -273,13 +297,54 @@ func stats() -> Dictionary:
 		"bottleneck": bottleneck,
 		"braced": is_braced(),
 		"reason": last_reason,
+		"fixed_ms": fixed_ms,
 	}
 
 
+## The lowest scale allowed right now: [member brace_min_scale] while braced,
+## [member min_scale] otherwise.
+func floor_scale() -> float:
+	return brace_floor() if is_braced() else min_scale
+
+
+func brace_floor() -> float:
+	return minf(brace_min_scale, min_scale)
+
+
+## Predicted GPU time at [param to_scale], given [param load_ms] measured at
+## [param at_scale]. Only the part above the learned fixed cost scales with
+## pixel count (scale squared).
+func predict(load_ms: float, at_scale: float, to_scale: float) -> float:
+	var fixed := minf(fixed_ms, load_ms * 0.6)
+	return fixed + (load_ms - fixed) * (to_scale * to_scale) / (at_scale * at_scale)
+
+
+## Forgets the learned fixed cost, for example after switching upscaler.
+func reset_cost_model() -> void:
+	fixed_ms = 0.0
+	_fixed_samples = 0
+	_probe_scale = -1.0
+
+
+func _scale_for(goal_ms: float, load_ms: float, level: float) -> float:
+	var fixed := minf(fixed_ms, load_ms * 0.6)
+	var room := goal_ms - fixed
+	if room <= 0.0:
+		return 0.0
+	return level * sqrt(room / maxf(load_ms - fixed, 0.001))
+
+
 func _change(to: float, now: float, reason: String) -> void:
-	to = clampf(to, min_scale, max_scale)
+	to = clampf(to, floor_scale(), max_scale)
 	if absf(to - target_scale) < 0.001:
 		return
+	# Remember the load before the change, to learn the fixed cost afterwards.
+	# Only calm steps up count: a drop is usually caused by the load itself
+	# changing, and a heads-up means bursty work, so both would skew it.
+	if learn_fixed_cost and reason == "headroom" and not is_braced() \
+			and _gpu.size() >= 10 and not is_gliding():
+		_probe_scale = scale
+		_probe_load = _median(_gpu)
 	if reason != "load":
 		_urgent = false
 	target_scale = to
@@ -303,7 +368,7 @@ func _ceiling() -> float:
 	var c := max_scale
 	for b in _braces.values():
 		c = minf(c, b.cap)
-	return maxf(c, min_scale)
+	return maxf(c, floor_scale())
 
 
 func _expire_braces(now: float) -> void:
@@ -320,7 +385,21 @@ func _learn(b: Dictionary) -> void:
 	var seen: float = b.lowest if b.dropped else b.cap + step
 	var old: float = _learned.get(b.reason, seen)
 	var blended := roundf(lerpf(old, seen, 0.5) / step) * step
-	_learned[b.reason] = clampf(blended, min_scale, max_scale)
+	_learned[b.reason] = clampf(blended, brace_floor(), max_scale)
+
+
+## Two loads measured at two scales, close together in time, tell us how much
+## of the GPU time did not shrink with the picture: load = fixed + k * scale^2.
+func _learn_fixed(a: float, load_a: float, b: float, load_b: float) -> void:
+	if load_a <= 0.0 or load_b <= 0.0 or absf(a * a - b * b) < 0.04:
+		return
+	var est := (load_b * a * a - load_a * b * b) / (a * a - b * b)
+	# Timings are noisy (other programs share the GPU), so ignore wild guesses
+	# and average the rest.
+	est = clampf(est, 0.0, minf(load_a, load_b) * 0.5)
+	_fixed_samples += 1
+	var weight := maxf(1.0 / _fixed_samples, 0.25)
+	fixed_ms = lerpf(fixed_ms, est, weight)
 
 
 func _classify(frame_p: float, gpu_p: float, cpu_p: float, has_gpu: bool) -> String:
@@ -341,6 +420,12 @@ func _push(arr: PackedFloat32Array, v: float) -> void:
 	arr.append(v)
 	while arr.size() > window:
 		arr.remove_at(0)
+
+
+func _median(arr: PackedFloat32Array) -> float:
+	var s := arr.duplicate()
+	s.sort()
+	return s[s.size() / 2]
 
 
 func _pct(arr: PackedFloat32Array) -> float:

@@ -149,9 +149,13 @@ func set_scale(value: float) -> void:
 
 ## Sets the lowest and highest scale allowed. Handy for a player-facing
 ## "sharpness" option in your settings menu.
-func set_limits(min_scale: float, max_scale: float) -> void:
+## [param brace_min_scale] is the floor while the game has given a heads-up;
+## negative keeps the current one.
+func set_limits(min_scale: float, max_scale: float, brace_min_scale := -1.0) -> void:
 	governor.min_scale = clampf(min_scale, 0.1, 2.0)
 	governor.max_scale = clampf(max_scale, governor.min_scale, 2.0)
+	if brace_min_scale >= 0.0:
+		governor.brace_min_scale = clampf(brace_min_scale, 0.1, governor.min_scale)
 	set_scale(governor.scale)
 
 
@@ -202,6 +206,7 @@ func _set_scale(s: float, old: float, reason: String) -> void:
 func _load_settings() -> void:
 	enabled = Settings.get_value("general/enabled")
 	governor.min_scale = Settings.get_value("limits/min_scale")
+	governor.brace_min_scale = Settings.get_value("limits/brace_min_scale")
 	governor.max_scale = maxf(Settings.get_value("limits/max_scale"), governor.min_scale)
 	governor.step = Settings.get_value("limits/step")
 	governor.max_step_down = Settings.get_value("limits/max_step_down")
@@ -215,12 +220,14 @@ func _load_settings() -> void:
 	governor.window = Settings.get_value("tuning/window")
 	governor.percentile = Settings.get_value("tuning/percentile")
 	governor.require_gpu_bound = Settings.get_value("tuning/require_gpu_bound")
+	governor.learn_fixed_cost = Settings.get_value("tuning/learn_fixed_cost")
 	_log = Settings.get_value("debug/log_changes")
 	_remember = Settings.get_value("general/remember_braces")
 	set_target_fps(Settings.get_value("general/target_fps"))
 
 
 func _apply_upscaler() -> void:
+	governor.reset_cost_model()
 	var method := RenderingServer.get_current_rendering_method()
 	var choice: int = Settings.get_value("general/upscaler")
 	var mode := target.scaling_3d_mode

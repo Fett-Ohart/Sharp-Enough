@@ -243,9 +243,9 @@ func _summarise(name: String, sharp_on: bool) -> Dictionary:
 	d["avg_gpu_ms"] = avg_gpu / n
 	d["avg_scale"] = avg_scale / n
 	d["min_scale"] = scales.min()
-	var line := "  %s: %.1f fps avg, %d stuttered frames (%.1f%%), slowest 1%% %.1f ms, GPU %.1f ms, sharpness avg %d%% (lowest %d%%)" % [
+	var line := "  %s: %.1f fps avg, %d stuttered frames (%.1f%%), slowest 1%% %.1f ms, GPU %.1f ms, sharpness avg %d%% (lowest %d%%), learned upscaler cost %.1f ms" % [
 		name, d.avg_fps, stutters, d.stutter_pct, d.p99_ms, d.avg_gpu_ms,
-		roundi(d.avg_scale * 100.0), roundi(d.min_scale * 100.0)]
+		roundi(d.avg_scale * 100.0), roundi(d.min_scale * 100.0), SharpEnough.governor.fixed_ms]
 	_say(line)
 	return d
 

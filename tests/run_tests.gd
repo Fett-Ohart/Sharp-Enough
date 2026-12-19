@@ -26,6 +26,9 @@ func _init() -> void:
 	test_changes_are_gradual()
 	test_holds_level_between_bursts_while_braced()
 	test_no_gpu_timing_falls_back()
+	test_brace_may_dip_below_floor()
+	test_learns_fixed_cost()
+	test_fixed_cost_no_see_saw()
 	print("\n%d checks, %d failed" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -35,6 +38,8 @@ class Sim:
 	var g: RefCounted
 	var t := 0.0
 	var gpu_at_native := 10.0
+	## Part of the GPU time that does not shrink with the scale (upscaler).
+	var fixed := 0.0
 	var cpu := 4.0
 	var vsync := true
 	var gpu_timing := true
@@ -48,7 +53,7 @@ class Sim:
 		var n := int(seconds * 60.0)
 		for i in n:
 			var s: float = g.scale
-			var gpu := gpu_at_native * s * s * rng.randf_range(0.93, 1.07)
+			var gpu := (fixed + (gpu_at_native - fixed) * s * s) * rng.randf_range(0.93, 1.07)
 			var frame := maxf(gpu, cpu)
 			if vsync:
 				frame = ceilf(frame / budget) * budget
@@ -230,3 +235,40 @@ func test_holds_level_between_bursts_while_braced() -> void:
 	check(held <= 0.8, "stays down between AI bursts while braced (%d%%)" % roundi(held * 100))
 	s.run(6.0)
 	check(s.g.scale > held, "climbs back once the brace is released")
+
+
+func test_brace_may_dip_below_floor() -> void:
+	var s := _sim(9.0)
+	s.run(2.0)
+	var tok: int = s.g.brace("ai", 0.75, -1.0, s.t)
+	s.gpu_at_native = 30.0
+	s.run(8.0)
+	check(s.g.scale < 0.75 and s.g.scale >= 0.65 - 0.001, "heads-up may dip below 75%% to 65%% (now %d%%)" % roundi(s.g.scale * 100))
+	s.g.release(tok)
+	s.run(3.0)
+	check(s.g.scale >= 0.75 - 0.001, "back to the everyday floor after the heads-up (now %d%%)" % roundi(s.g.scale * 100))
+	var plain := _sim(30.0)
+	plain.run(8.0)
+	check(is_equal_approx(plain.g.scale, 0.75), "without a heads-up the floor stays 75%")
+
+
+func test_learns_fixed_cost() -> void:
+	var s := _sim(24.0)
+	s.fixed = 3.0
+	s.run(6.0)
+	s.gpu_at_native = 10.0
+	s.run(40.0)
+	check(absf(s.g.fixed_ms - 3.0) < 1.2, "learns the upscaler's fixed cost (%.1f ms, real 3.0)" % s.g.fixed_ms)
+	check(is_equal_approx(s.g.scale, 1.0), "still climbs back to 100%")
+
+
+func test_fixed_cost_no_see_saw() -> void:
+	var s := _sim(19.0)
+	s.fixed = 4.0
+	s.run(10.0)
+	s.target_changes = 0
+	s.run(20.0)
+	check(s.target_changes <= 1, "no see-sawing with a fixed upscaler cost (%d changes)" % s.target_changes)
+	var sc: float = s.g.scale
+	var gpu: float = 4.0 + 15.0 * sc * sc
+	check(gpu < s.g.budget_ms, "settled scale fits the budget with a fixed cost (%.1f ms)" % gpu)

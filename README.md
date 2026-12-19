@@ -23,8 +23,13 @@ Sharp Enough does that well, and adds what the others don't:
 - **Heads-up before heavy work.** Your game can say "something heavy is about to
   start" (a local AI model, a big spell, a streaming burst) and the resolution
   drops *before* the slowdown instead of after it.
+- **Extra room when warned.** During a heads-up it may dip a little further
+  (to 65% by default) to soak up the heavy work, then climbs straight back to
+  the everyday 75% floor when the work is done.
 - **It learns.** Each kind of heads-up remembers how far it had to drop last
-  time, so the next one is just right.
+  time, so the next one is just right. It also learns how much of your GPU time
+  is a fixed upscaler cost that doesn't shrink with resolution (bigger for
+  FSR 2 and FSR 3), so its guesses fit your game and your upscaler.
 - **Measures the GPU, not just the frame rate.** With vsync on, every frame looks
   like exactly 16.7 ms however busy the GPU is. Sharp Enough reads real GPU time,
   so it knows how much headroom it actually has.
@@ -102,10 +107,10 @@ Give each kind of heavy work its own name. Sharp Enough starts each new name at
 | `brace_for(seconds, reason, cap)` | Same, but ends by itself. |
 | `release(token)` / `release_all()` | End braces; recovery is quicker afterwards. |
 | `get_scale()` / `set_scale(v)` | Read or set the current render scale. |
-| `set_limits(min, max)` | Lowest and highest scale. Great for a player "sharpness" option. |
+| `set_limits(min, max, brace_min)` | Lowest and highest scale, plus the floor during a heads-up (optional). Great for a player "sharpness" option. |
 | `set_target_fps(fps)` | Frame rate to aim for. `0` follows the monitor or `Engine.max_fps`. |
 | `set_target(viewport)` | Scale a SubViewport instead of the main window. |
-| `get_stats()` | Frame, GPU and CPU time, scale, bottleneck, active braces. |
+| `get_stats()` | Frame, GPU and CPU time, scale, bottleneck, active braces, learned fixed cost. |
 | `show_overlay(on)` | The on-screen readout. F9 toggles it too. |
 | `enabled` | Pause or resume automatic scaling. |
 
@@ -126,7 +131,8 @@ Everything lives under **Project Settings > Sharp Enough** (turn on
 | `general/upscaler` | Auto | Auto, FSR 1, FSR 2, Bilinear or FSR 3. Auto keeps your project's choice, else FSR 1. |
 | `general/target_fps` | 0 | 0 = match the monitor. |
 | `general/remember_braces` | on | Save learned heads-up levels between sessions. |
-| `limits/min_scale` | 0.75 | Never go below this. |
+| `limits/min_scale` | 0.75 | Never go below this in everyday play. |
+| `limits/brace_min_scale` | 0.65 | Floor during a heads-up. Set it to `min_scale` to turn the extra room off. |
 | `limits/max_scale` | 1.0 | Never go above this. Above 1.0 supersamples. |
 | `limits/step` | 0.05 | Size of each decision (the scale levels it settles on). |
 | `limits/glide_step` | 0.02 | Biggest change in a single frame while gliding. |
@@ -136,6 +142,7 @@ Everything lives under **Project Settings > Sharp Enough** (turn on
 | `tuning/raise_ratio` | 0.80 | Raise only if the next step stays under this share. |
 | `tuning/raise_delay` | 2.0 s | Calm time needed before each step up. |
 | `tuning/require_gpu_bound` | on | Don't blur a CPU-bound game. |
+| `tuning/learn_fixed_cost` | on | Learn the upscaler's fixed cost for better predictions. |
 | `debug/overlay` | off | Show the readout at startup. |
 
 <p align="center">
