@@ -46,6 +46,13 @@ func _ready() -> void:
 			ai_folder = arg.trim_prefix("--ai-folder=")
 		elif arg == "--upscaler=fsr2":
 			get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+		elif arg == "--upscaler=fsr3":
+			var m: int = SharpEnough.find_scaling_mode("FSR3")
+			if m >= 0:
+				get_viewport().scaling_3d_mode = m
+			else:
+				_say("This Godot build has no FSR 3, so this run uses FSR 2.")
+				get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 		elif arg == "--upscaler=fsr1":
 			get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 	DirAccess.make_dir_recursive_absolute(out_dir)

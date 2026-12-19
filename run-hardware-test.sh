@@ -2,6 +2,8 @@
 # Sharp Enough real-hardware test (Linux / SteamOS desktop mode).
 #   bash run-hardware-test.sh          (FSR 1, the default)
 #   bash run-hardware-test.sh fsr2     (FSR 2 instead)
+#   GODOT=/path/to/godot-with-fsr3 bash run-hardware-test.sh fsr3
+#                                      (FSR 3, needs a Godot build that has it)
 # Takes about 4 minutes. The demo opens full screen and runs by itself.
 # Stop any time with Esc in the demo, or Ctrl+C in this window. It also stops or pauses by itself
 # if the graphics card gets too hot (see tools/hardware_test/safe_run.sh).
@@ -11,10 +13,10 @@ HERE="$PWD"
 GODOT_NAME=Godot_v4.8-stable_linux.x86_64
 
 # 1. Find Godot 4.8: reuse the one from the AI test if it's there.
-GODOT=""; AI=""
+GODOT="${GODOT:-}"; AI=""
 for d in "$HOME"/Downloads/ai-dm-test-main* "$HOME"/ai-dm-test-main* "$HERE"/../ai-dm-test-main*; do
   if [ -x "$d/tools_bin/$GODOT_NAME" ]; then
-    GODOT="$d/tools_bin/$GODOT_NAME"
+    [ -z "$GODOT" ] && GODOT="$d/tools_bin/$GODOT_NAME"
     [ -f "$d/models/dm-model.gguf" ] && [ -f "$d/addons/nobodywho/nobodywho.gdextension" ] && AI="$(cd "$d" && pwd)"
     break
   fi

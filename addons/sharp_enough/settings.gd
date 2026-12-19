@@ -8,7 +8,7 @@ const PREFIX := "sharp_enough/"
 ## name, default, type, hint, hint_string, basic (shown without "Advanced")
 const DEFS := [
 	["general/enabled", true, TYPE_BOOL, PROPERTY_HINT_NONE, "", true],
-	["general/upscaler", 0, TYPE_INT, PROPERTY_HINT_ENUM, "Auto,FSR 1,FSR 2,Bilinear", true],
+	["general/upscaler", 0, TYPE_INT, PROPERTY_HINT_ENUM, "Auto,FSR 1,FSR 2,Bilinear,FSR 3 (Godot builds that have it)", true],
 	["general/target_fps", 0, TYPE_INT, PROPERTY_HINT_RANGE, "0,360,1,or_greater", true],
 	["general/remember_braces", true, TYPE_BOOL, PROPERTY_HINT_NONE, "", false],
 	["limits/min_scale", 0.75, TYPE_FLOAT, PROPERTY_HINT_RANGE, "0.25,1.0,0.05", true],
@@ -30,7 +30,7 @@ const DEFS := [
 	["debug/log_changes", false, TYPE_BOOL, PROPERTY_HINT_NONE, "", false],
 ]
 
-enum Upscaler { AUTO, FSR1, FSR2, BILINEAR }
+enum Upscaler { AUTO, FSR1, FSR2, BILINEAR, FSR3 }
 
 
 static func get_value(key: String) -> Variant:

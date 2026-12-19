@@ -228,6 +228,15 @@ func _apply_upscaler() -> void:
 		Settings.Upscaler.FSR1: mode = Viewport.SCALING_3D_MODE_FSR
 		Settings.Upscaler.FSR2: mode = Viewport.SCALING_3D_MODE_FSR2
 		Settings.Upscaler.BILINEAR: mode = Viewport.SCALING_3D_MODE_BILINEAR
+		Settings.Upscaler.FSR3:
+			# Stock Godot 4.8 has no FSR 3. Some custom builds add it as an
+			# extra scaling mode; use it if this build has one.
+			var fsr3 := find_scaling_mode("FSR3")
+			if fsr3 >= 0:
+				mode = fsr3
+			else:
+				push_warning("Sharp Enough: this Godot build has no FSR 3, using FSR 2.")
+				mode = Viewport.SCALING_3D_MODE_FSR2
 		_:
 			# Auto: respect a project that already picked an upscaler,
 			# otherwise use FSR 1, which is cheap and never smears motion.
@@ -236,9 +245,18 @@ func _apply_upscaler() -> void:
 	# FSR 2 needs Forward+. FSR 1 needs Forward+ or Mobile.
 	if method == "gl_compatibility":
 		mode = Viewport.SCALING_3D_MODE_BILINEAR
-	elif method == "mobile" and mode == Viewport.SCALING_3D_MODE_FSR2:
+	elif method == "mobile" and mode != Viewport.SCALING_3D_MODE_BILINEAR:
 		mode = Viewport.SCALING_3D_MODE_FSR
 	target.scaling_3d_mode = mode
+
+
+## Returns the value of a scaling mode whose name contains [param tag]
+## (for example "FSR3"), or -1 if this Godot build has none.
+static func find_scaling_mode(tag: String) -> int:
+	for n in ClassDB.class_get_enum_constants("Viewport", "Scaling3DMode"):
+		if tag in n.replace("_", ""):
+			return ClassDB.class_get_integer_constant("Viewport", n)
+	return -1
 
 
 func _upscaler_name() -> String:
@@ -247,7 +265,11 @@ func _upscaler_name() -> String:
 		Viewport.SCALING_3D_MODE_FSR2: return "FSR 2"
 		Viewport.SCALING_3D_MODE_BILINEAR: return "Bilinear"
 		Viewport.SCALING_3D_MODE_NEAREST: return "Nearest"
-	return "MetalFX"
+	# Anything else (MetalFX, or FSR 3 in custom builds): use the engine's name.
+	for n in ClassDB.class_get_enum_constants("Viewport", "Scaling3DMode"):
+		if ClassDB.class_get_integer_constant("Viewport", n) == target.scaling_3d_mode:
+			return n.trim_prefix("SCALING_3D_MODE_").replace("_", " ")
+	return "mode %d" % target.scaling_3d_mode
 
 
 func _enable_timing(vp: Viewport) -> void:

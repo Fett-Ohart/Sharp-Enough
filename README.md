@@ -113,7 +113,7 @@ Everything lives under **Project Settings > Sharp Enough** (turn on
 | Setting | Default | Meaning |
 |---|---|---|
 | `general/enabled` | on | Start scaling automatically. |
-| `general/upscaler` | Auto | Auto, FSR 1, FSR 2 or Bilinear. Auto keeps your project's choice, else FSR 1. |
+| `general/upscaler` | Auto | Auto, FSR 1, FSR 2, Bilinear or FSR 3. Auto keeps your project's choice, else FSR 1. |
 | `general/target_fps` | 0 | 0 = match the monitor. |
 | `general/remember_braces` | on | Save learned heads-up levels between sessions. |
 | `limits/min_scale` | 0.75 | Never go below this. |
@@ -137,6 +137,10 @@ Everything lives under **Project Settings > Sharp Enough** (turn on
 - **FSR 1 or FSR 2?** FSR 1 is the default: cheap, and fast particles never
   smear. FSR 2 looks sharper on still scenes but can leave faint trails behind
   sparks and spells. Try both.
+- **FSR 3 is ready and waiting.** Pick "FSR 3" and Sharp Enough uses it on
+  any Godot build that has it (some custom builds already do), and falls back
+  to FSR 2 with a warning on builds that don't. When official Godot adds FSR 3,
+  it's one setting.
 - **Renderers.** Forward+ gets FSR 1 and 2, Mobile gets FSR 1, Compatibility
   falls back to bilinear (Godot's limits, not ours).
 - **Smooth vs instant.** Each change makes Godot rebuild its render buffers, so
@@ -164,8 +168,9 @@ itself if the GPU gets hot.
 
 ## Roadmap
 
-- **FSR 3.1** as soon as Godot ships its custom upscaler hook
-  ([godot#114670](https://github.com/godotengine/godot/pull/114670)).
+- Official **FSR 3.1** support as soon as Godot ships it (the "FSR 3" setting
+  already works on builds that have it; we'll follow Godot's upscaler work in
+  [godot#114670](https://github.com/godotengine/godot/pull/114670)).
 - Optional extra levers besides resolution (shadow and effect quality).
 - An editor dock with live graphs while you play-test.
 

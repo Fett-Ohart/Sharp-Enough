@@ -10,6 +10,7 @@ First version.
 - Glides between scales in 2% steps so changes are hard to notice; quick on
   the way down, gentle on the way up, fastest after a heads-up.
 - FSR 1, FSR 2 and bilinear upscaling, with safe fallbacks per renderer.
+- "FSR 3" option: used on Godot builds that have it, FSR 2 otherwise.
 - Heads-up API (`brace`, `brace_for`, `release`) that drops before heavy work and
   recovers faster once it ends.
 - Learns a level per heads-up name and remembers it between sessions.
