@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+body { width:1280px; height:500px; padding:40px 48px; background:var(--bg); }
+h2 { margin:0 0 6px; font-size:30px; }
+p.sub { margin:0 0 26px; color:var(--muted); font-size:17px; }
+.row { display:flex; gap:20px; }
+.cell { flex:1; }
+.crop { height:300px; border-radius:14px; overflow:hidden; position:relative; border:1px solid rgba(255,255,255,0.1); }
+.crop div { position:absolute; inset:0; background-repeat:no-repeat; image-rendering: pixelated; background-size: 3200px 1800px; background-position: -1350px -720px; }
+.crop.ui div { background-size: 1920px 1080px; background-position: -1510px -10px; }
+.cap { margin-top:12px; font-size:17px; }
+.cap b { font-family:"Space Grotesk",sans-serif; font-size:22px; margin-right:8px; }
+.cap span { color:var(--muted); }
+</style></head><body>
+<h2 class="display">Same frame, three render scales, plus the UI (zoomed 2x)</h2>
+<p class="sub">The 3D scene is drawn smaller, then FSR 1 upscales it to full size. Text and menus are always drawn at full size.</p>
+<div class="row">
+  <div class="cell"><div class="crop"><div style="background-image:url(../captures/demo-100.jpg)"></div></div><div class="cap"><b>100%</b><span>native</span></div></div>
+  <div class="cell"><div class="crop"><div style="background-image:url(../captures/demo-75.jpg)"></div></div><div class="cap"><b>75%</b><span>default floor</span></div></div>
+  <div class="cell"><div class="crop"><div style="background-image:url(../captures/demo-50.jpg)"></div></div><div class="cap"><b>50%</b><span>possible, not the default</span></div></div>
+  <div class="cell"><div class="crop ui"><div style="background-image:url(../captures/demo-50.jpg)"></div></div><div class="cap"><b>UI</b><span>at 50%: still crisp</span></div></div>
+</div>
+</body></html>

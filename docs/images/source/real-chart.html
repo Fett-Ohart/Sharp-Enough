@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<script src="real-results.js"></script>
+<style>
+body { width:1280px; height:640px; padding:34px 48px; box-sizing:border-box; }
+h2 { margin:0 0 4px; font-size:30px; }
+p.sub { margin:0 0 22px; color:var(--muted); font-size:17px; }
+.row { display:flex; gap:28px; }
+.panel { flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px 18px 12px; }
+.panel h3 { margin:0; font: 600 24px "Space Grotesk", Inter, sans-serif; }
+.panel .note { color:var(--muted); font-size:14px; margin:2px 0 6px; }
+.spike { font-size:15px; margin-top:4px; }
+.spike b { font-family:"Space Grotesk",sans-serif; font-size:19px; }
+.spike .off { color:var(--amberHi); } .spike .on { color:var(--cyanHi); }
+svg text { fill: var(--muted); font: 13px Inter, sans-serif; }
+svg .val { fill: var(--ink); font: 600 20px "Space Grotesk", Inter, sans-serif; }
+svg .lab { fill: var(--ink); font: 500 14px Inter, sans-serif; }
+.foot { color:var(--muted); font-size:13px; margin-top:14px; }
+</style></head><body>
+<h2 class="display">Measured on a real GPU, with each upscaler</h2>
+<p class="sub">AMD Radeon RX 6800 · 4K at 120 Hz · Linux (RADV) · Godot 4.8 · real local AI beside the game</p>
+<div class="row" id="row"></div>
+<div class="foot">Bars: stuttered frames in 30 s while the AI writes (lower is better). A stuttered frame took longer than 12.5 ms (1.5 frames at 120 Hz).
+Spike: average fps with the GPU pushed 30% over budget. With a heads-up it may dip to 65% while the AI works; everyday floor 75%.</div>
+<script>
+const ns='http://www.w3.org/2000/svg';
+const mk=(svg,t,a,txt)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;};
+const max=Math.max(...REAL.flatMap(r=>r.ai));
+for(const r of REAL){
+  const p=document.createElement('div'); p.className='panel';
+  p.innerHTML=`<h3>${r.name}</h3><div class="note">${r.note}</div>`;
+  const s=document.createElementNS(ns,'svg'); s.setAttribute('width',340); s.setAttribute('height',300); p.appendChild(s);
+  const B=250, T=34, bw=80, gap=24, L=26;
+  mk(s,'line',{x1:10,x2:330,y1:B,y2:B,stroke:'rgba(255,255,255,0.2)'});
+  [['Off','#e07a24'],['On','#2fa3dc'],['On + heads-up','#2fa3dc']].forEach((d,i)=>{
+    const v=r.ai[i], h=Math.max(4,(B-T)*v/max), x0=L+i*(bw+gap);
+    mk(s,'path',{d:`M${x0},${B} V${B-h+4} q0,-4 4,-4 H${x0+bw-4} q4,0 4,4 V${B} Z`,fill:d[1]});
+    mk(s,'text',{x:x0+bw/2,y:B-h-8,class:'val','text-anchor':'middle'},v);
+    mk(s,'text',{x:x0+bw/2,y:B+20,class:'lab','text-anchor':'middle'},d[0]);
+  });
+  const cut=Math.round(100*(1-r.ai[2]/r.ai[0]));
+  mk(s,'text',{x:170,y:14,class:'lab','text-anchor':'middle'},`${cut}% fewer stutters`);
+  const sp=document.createElement('div'); sp.className='spike';
+  sp.innerHTML=`Spike: <b class="off">${Math.round(r.spike[0])} fps</b> off → <b class="on">${Math.round(r.spike[1])} fps</b> on`;
+  p.appendChild(sp);
+  document.getElementById('row').appendChild(p);
+}
+</script>
+</body></html>

@@ -1,0 +1,8 @@
+/* Shared look for the README images. Fonts are Space Grotesk and Inter (both
+   SIL OFL), loaded from Google Fonts only while rendering; not committed. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root { --bg:#0e131e; --bg2:#182034; --ink:#eef2f8; --muted:#9aa6bd; --amber:#e07a24; --cyan:#2fa3dc; --amberHi:#ff9f43; --cyanHi:#5cc8ff; }
+* { box-sizing: border-box; }
+html, body { margin:0; background:var(--bg); color:var(--ink); font-family: Inter, "DejaVu Sans", sans-serif; }
+.display { font-family: "Space Grotesk", Inter, sans-serif; letter-spacing:-0.02em; }
+.chip { display:inline-block; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); color:var(--ink); font-size:15px; margin-right:8px; }

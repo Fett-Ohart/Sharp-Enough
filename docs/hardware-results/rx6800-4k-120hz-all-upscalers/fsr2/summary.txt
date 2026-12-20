@@ -1,0 +1,58 @@
+Sharp Enough hardware test
+GPU: AMD Radeon RX 6800 (RADV NAVI21) (1.4.350)
+Screen: 3840x2160 at 120 Hz, aiming for 120 fps
+Upscaler: FSR 2
+Real AI phases: yes, using the AI test folder
+Calibrating the load for this PC (about 30 seconds)...
+Calibrated: normal load 0, spike load 70
+Phase 1 steady load, Sharp Enough on...
+  1 steady load, Sharp Enough on: 120.0 fps avg, 0 stuttered frames (0.0%), slowest 1% 8.5 ms, GPU 6.5 ms, sharpness avg 100% (lowest 100%)
+Phase 2 sudden spike, Sharp Enough OFF...
+  2 sudden spike, Sharp Enough OFF: 90.7 fps avg, 5 stuttered frames (0.5%), slowest 1% 11.3 ms, GPU 10.9 ms, sharpness avg 100% (lowest 100%)
+Phase 3 sudden spike, Sharp Enough on...
+  3 sudden spike, Sharp Enough on: 118.1 fps avg, 2 stuttered frames (0.1%), slowest 1% 11.2 ms, GPU 7.7 ms, sharpness avg 76% (lowest 75%)
+Phase 3b recovery after spike...
+  3b recovery after spike: 120.1 fps avg, 0 stuttered frames (0.0%), slowest 1% 8.6 ms, GPU 5.7 ms, sharpness avg 83% (lowest 75%)
+Loading the AI model (once, like a loading screen; can take a minute)...
+AI model loaded
+Phase 4 real AI, Sharp Enough OFF...
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+  4 real AI, Sharp Enough OFF: 120.0 fps avg, 130 stuttered frames (3.6%), slowest 1% 13.5 ms, GPU 6.8 ms, sharpness avg 100% (lowest 100%)
+Phase 5 real AI, Sharp Enough on, no heads-up...
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+  5 real AI, Sharp Enough on, no heads-up: 120.0 fps avg, 48 stuttered frames (1.3%), slowest 1% 12.9 ms, GPU 5.7 ms, sharpness avg 76% (lowest 75%)
+Phase 5b recovery after AI...
+  5b recovery after AI: 120.1 fps avg, 0 stuttered frames (0.0%), slowest 1% 8.7 ms, GPU 5.6 ms, sharpness avg 82% (lowest 75%)
+Phase 6 real AI, Sharp Enough on, with heads-up...
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+  6 real AI, Sharp Enough on, with heads-up: 119.9 fps avg, 47 stuttered frames (1.3%), slowest 1% 12.8 ms, GPU 5.8 ms, sharpness avg 75% (lowest 75%)
+Phase 6b recovery after AI...
+SAFETY: pausing so the GPU can cool
+SAFETY: carrying on
+  6b recovery after AI: 120.0 fps avg, 7 stuttered frames (0.6%), slowest 1% 11.7 ms, GPU 6.0 ms, sharpness avg 86% (lowest 75%)
+Taking comparison photos (about 15 seconds)...

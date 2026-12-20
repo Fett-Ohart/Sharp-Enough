@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2335"/>
+      <stop offset="1" stop-color="#0d111b"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#bg)"/>
+  <!-- Gauge: chunky pixels on the low side, a smooth arc on the sharp side -->
+  <g fill="#ff9f43">
+    <rect x="20" y="76" width="11" height="11"/>
+    <rect x="22" y="62" width="11" height="11" opacity="0.85"/>
+    <rect x="27" y="48" width="11" height="11" opacity="0.7"/>
+    <rect x="36" y="36" width="11" height="11" opacity="0.55"/>
+  </g>
+  <path d="M54 29 A 44 44 0 0 1 108 82" fill="none" stroke="#5cc8ff" stroke-width="9" stroke-linecap="round"/>
+  <line x1="64" y1="84" x2="90" y2="44" stroke="#eef2f8" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="64" cy="84" r="10" fill="#eef2f8"/>
+  <circle cx="64" cy="84" r="4" fill="#1b2335"/>
+  <rect x="40" y="102" width="48" height="6" rx="3" fill="#eef2f8" opacity="0.25"/>
+</svg>

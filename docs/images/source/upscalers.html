@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+body { width:1280px; height:810px; padding:34px 48px; box-sizing:border-box; }
+h2 { margin:0 0 4px; font-size:30px; }
+p.sub { margin:0 0 20px; color:var(--muted); font-size:17px; }
+.grid { display:grid; grid-template-columns: 110px repeat(3, 1fr); gap:14px 18px; align-items:center; }
+.head { font: 600 17px Inter, sans-serif; text-align:center; }
+.head span { color:var(--muted); font-weight:400; }
+.up { font: 600 22px "Space Grotesk", Inter, sans-serif; }
+.up small { display:block; color:var(--muted); font: 400 12px Inter, sans-serif; margin-top:2px; }
+img { width:100%; display:block; border-radius:10px; border:1px solid rgba(255,255,255,0.1); image-rendering:pixelated; }
+.foot { color:var(--muted); font-size:13px; margin-top:16px; }
+</style></head><body>
+<h2 class="display">FSR 1, FSR 2 and FSR 3, up close</h2>
+<p class="sub">The same 4K frame from the RX 6800 test, zoomed 2x on one edge. Sharp Enough never goes below 75% unless you tell it to.</p>
+<div class="grid" id="g">
+  <div></div><div class="head">100% <span>native</span></div><div class="head">75% <span>default floor</span></div><div class="head">50% <span>for comparison</span></div>
+</div>
+<div class="foot">FSR 1 is cheapest and never smears fast motion. FSR 2 and FSR 3 rebuild detail over several frames, so edges stay cleaner at low scales but they cost more GPU time.
+FSR 3 is from an unofficial Godot 4.8 build; stock Godot 4.8 doesn't have it yet.</div>
+<script>
+const g=document.getElementById('g');
+for(const [u,n,s] of [['fsr1','FSR 1','stock Godot'],['fsr2','FSR 2','stock Godot'],['fsr3','FSR 3','unofficial build']]){
+  g.insertAdjacentHTML('beforeend',`<div class="up">${n}<small>${s}</small></div>`+[100,75,50].map(p=>`<img src="../captures/closeups/${u}-${p}.png">`).join(''));
+}
+</script>
+</body></html>
