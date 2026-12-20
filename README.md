@@ -46,7 +46,7 @@ Sharp Enough does that well, and adds what the others don't:
   Project Settings if you want it.
 
 <p align="center">
-  <img src="docs/images/real-gpu-results.png" alt="Measured on an RX 6800 at 4K 120 Hz with a local AI model running. Stuttered frames in 30 seconds, off then on: FSR 1 47 to 12, FSR 2 130 to 48, FSR 3 131 to 69. In a GPU spike every upscaler goes from about 88 fps off to 118 fps on" width="100%">
+  <img src="docs/images/real-gpu-results.png" alt="Measured on an RX 6800 at 4K 120 Hz with a local AI model running. Stuttered frames in 30 seconds, off, on, and on with a heads-up: FSR 1 30, 5, 2; FSR 2 76, 50, 16; FSR 3 42, 35, 26. In a GPU spike every upscaler goes from about 88 fps off to 118 fps on" width="100%">
 </p>
 
 These numbers come from a real AMD Radeon RX 6800 at 4K and 120 Hz, with a

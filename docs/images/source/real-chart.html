@@ -20,7 +20,7 @@ svg .lab { fill: var(--ink); font: 500 14px Inter, sans-serif; }
 <p class="sub">AMD Radeon RX 6800 · 4K at 120 Hz · Linux (RADV) · Godot 4.8 · real local AI beside the game</p>
 <div class="row" id="row"></div>
 <div class="foot">Bars: stuttered frames in 30 s while the AI writes (lower is better). A stuttered frame took longer than 12.5 ms (1.5 frames at 120 Hz).
-Spike: average fps with the GPU pushed 30% over budget. Heat safety paused the test a few times; paused time is not counted.</div>
+Spike: average fps with the GPU pushed 30% over budget. With a heads-up it may dip to 65% while the AI works; everyday floor 75%.</div>
 <script>
 const ns='http://www.w3.org/2000/svg';
 const mk=(svg,t,a,txt)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;};

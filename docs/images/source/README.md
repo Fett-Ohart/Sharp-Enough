@@ -14,7 +14,7 @@ node render.cjs "$PWD/thumbnail.html" ../store-thumbnail.png 1280 720 1
 
 - `../captures/` holds frames from the demo scene. Make new ones with
   `godot --path . -- --compare=/some/folder` and `-- --script-run=/some/folder`.
-- `real-results.js` is summarised from `docs/hardware-results/rx6800-4k-120hz-all-upscalers/*/summary.txt`
+- `real-results.js` is summarised from `docs/hardware-results/rx6800-4k-120hz-all-upscalers-tuned/*/summary.txt`
   (spike fps and AI stutter counts per upscaler).
 - `../captures/closeups/` are 2x crops of the hardware test photos (`photo_<upscaler>_<scale>.png`).
 - `../captures/rx6800-*` are frames saved by the hardware test on the RX 6800.
