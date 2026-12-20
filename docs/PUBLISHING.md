@@ -40,15 +40,18 @@ Dynamic resolution for Godot 4: keeps your frame rate steady by trading just eno
 
 ### Description
 
-Sharp Enough watches how long the GPU takes to draw each frame. When it runs out of time, the 3D scene is drawn slightly smaller and upscaled with FSR 1, FSR 2 or bilinear. When there is room again, it sharpens back up. Text, menus and 2D always stay at full resolution.
+Sharp Enough watches how long the GPU takes to draw each frame. When it runs out of time, the 3D scene is drawn slightly smaller and upscaled with FSR 1, FSR 2 or bilinear (or FSR 3 on Godot builds that have it). When there is room again, it sharpens back up. Text, menus and 2D always stay at full resolution.
 
 What makes it different:
 
-- Your game can give it a heads-up before heavy work (a local AI model, a big effect), so the resolution drops before the slowdown instead of after it.
-- It learns how far each kind of heavy work needs it to drop, and remembers between sessions.
+- Your game can give it a heads-up before heavy work (a local AI model, a big effect), so the resolution drops before the slowdown instead of after it, with a little extra room while the heavy work runs.
+- It glides in small 2% steps, so players don't see the sharpness jump.
+- It learns: how far each kind of heavy work needs it to drop (remembered between sessions), and how much of the GPU time is a fixed upscaler cost on the player's PC, so its guesses fit your game.
 - It measures real GPU time, so it still knows its headroom with vsync on.
 - It leaves the image alone when the CPU is the bottleneck, because lower resolution would not help.
-- It reacts to the slowest recent frames, steps in small fixed sizes and ignores one-off hitches, so it does not see-saw.
+- It reacts to the slowest recent frames and ignores one-off hitches, so it does not see-saw.
+
+Tested on real hardware (AMD RX 6800, 4K at 120 Hz) with a local AI model running beside the game: with a heads-up, stuttered frames dropped by up to 93%. The raw logs and the test itself are in the repository.
 
 Enable the plugin and it works. Every option is in Project Settings, and an on-screen readout (F9) shows what it is doing. Pure GDScript, MIT licensed.
 
