@@ -2,9 +2,9 @@
 
 All notable changes to Sharp Enough. Every version's notes are kept.
 
-## 0.1.0 (2026-12-19)
+## 0.9.0 (2026-12-20)
 
-First version.
+First public version. Tested on real hardware (AMD RX 6800, Linux); 1.0 follows wider testing.
 
 - Automatic render scale from real GPU time, using the slow end of recent frames.
 - Glides between scales in 2% steps so changes are hard to notice; quick on
