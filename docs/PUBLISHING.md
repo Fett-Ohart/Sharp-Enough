@@ -30,7 +30,7 @@ Public. Then add these topics on the repo's front page (the gear next to
    `docs/images/real-gpu-results.png`, `docs/images/upscalers-closeup.png`, `docs/images/compare.png`,
    `docs/images/captures/rx6800-4k-ai-braced.jpg`.
 6. **Versions** tab: upload the zip (GitHub > Code > Download ZIP gives only the
-   `addons` folder, thanks to `.gitattributes`). Version name `0.1.0`, minimum
+   `addons` folder, thanks to `.gitattributes`). Version name `0.9.0`, minimum
    Godot `4.8`, changelog from `CHANGELOG.md`.
 7. **Overview** tab: press **Submit**. Godot staff review it and email back.
 

@@ -187,6 +187,8 @@ of the script.
 
 ## Roadmap
 
+- **1.0** after wider testing: Windows, NVIDIA and Intel cards, a mid-range
+  card, and use inside a shipping game. Reports from your hardware help.
 - Official **FSR 3.1** support as soon as Godot ships it (the "FSR 3" setting
   already works on builds that have it; we'll follow Godot's upscaler work in
   [godot#114670](https://github.com/godotengine/godot/pull/114670)).
